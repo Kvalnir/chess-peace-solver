@@ -1,7 +1,7 @@
 /* ============================================================
    Chess Peace Solver — Global Styles
    Themes: light + dark via light-dark() tokens (follows OS by default)
-   Fonts: Crimson Pro (title) + JetBrains Mono (UI)
+   Fonts: Crimson Pro (title), Source Sans 3 (UI), JetBrains Mono (numbers)
 
    Layout: header → mode strip → board (takes all leftover height) →
    control deck. Every control below the board is a single unlabelled row
@@ -35,20 +35,20 @@
   --border:    light-dark(#d6dce2,    #21262d);
   --border-2:  light-dark(#c3ccd5,    #30363d);
   --text:      light-dark(#1c2128,    #e6edf3);
-  --sub:       light-dark(#56606b,    #7d8590);
+  --sub:       light-dark(#56606b,    #8b949e);
 
   /* Accents — light values darkened for ≥4.5:1 text / ≥3:1 large-glyph contrast */
-  --teal:      light-dark(#0f766e,                  #2dd4bf);
+  --teal:      light-dark(#115e59,                  #2dd4bf);
   --teal-dim:  light-dark(rgba(15,118,110,0.12),    rgba(45,212,191,0.15));
   --teal-glow: light-dark(rgba(15,118,110,0.25),    rgba(45,212,191,0.35));
-  --amber:     light-dark(#b45309,                  #fbbf24);
+  --amber:     light-dark(#8a3c0a,                  #fbbf24);
   --amber-dim: light-dark(rgba(180,83,9,0.12),      rgba(251,191,36,0.15));
   --violet:      light-dark(#6d28d9,                #c084fc);
   --violet-dim:  light-dark(rgba(109,40,217,0.12),  rgba(192,132,252,0.15));
   --violet-glow: light-dark(rgba(109,40,217,0.25),  rgba(192,132,252,0.35));
-  --red:       light-dark(#dc2626,                  #f85149);
+  --red:       light-dark(#b91c1c,                  #f85149);
   --red-dim:   light-dark(rgba(220,38,38,0.10),     rgba(248,81,73,0.15));
-  --green:     light-dark(#15803d,                  #3fb950);
+  --green:     light-dark(#166534,                  #3fb950);
   --green-dim: light-dark(rgba(21,128,61,0.10),     rgba(63,185,80,0.15));
 
   /* Tinted borders / glows that must flip with the theme (replace inline rgba) */
@@ -62,21 +62,28 @@
   --violet-line:   light-dark(rgba(109,40,217,0.6),   rgba(192,132,252,0.6));
   --green-border:  light-dark(rgba(21,128,61,0.45),   rgba(63,185,80,0.4));
   --red-border:    light-dark(rgba(220,38,38,0.45),   rgba(248,81,73,0.4));
-  --line:          light-dark(rgba(15,118,110,0.55),  rgba(45,212,191,0.4));
+  --line:          light-dark(rgba(15,118,110,0.85),  rgba(45,212,191,0.6));
 
   /* Surfaces that are translucent / shadowed (replace inline rgba) */
   --header-bg:     light-dark(rgba(243,245,248,0.85), rgba(8,12,16,0.85));
   --board-shadow:  light-dark(rgba(15,23,42,0.14),    rgba(0,0,0,0.6));
   --bg-glow:       light-dark(rgba(15,118,110,0.05),  rgba(45,212,191,0.06));
 
-  /* Board squares */
-  --sq-light:  light-dark(#eceff3, #1c2128);
-  --sq-dark:   light-dark(#dde3e9, #161b22);
-  /* Blocked squares are dark grey in both themes */
-  --sq-blocked: light-dark(#4b525c, #3d444d);
+  /* Solve is the one solid button, so it can't be mistaken for a selected tab */
+  --solve-bg:  var(--teal);
+  --solve-fg:  light-dark(#ffffff, #06201d);
+
+  /* Board squares — far enough apart that the diagonals read at a glance */
+  --sq-light:  light-dark(#f7f9fb, #2b333e);
+  --sq-dark:   light-dark(#c5ced8, #141920);
+  /* Blocked squares are mid-to-dark grey in both themes */
+  --sq-blocked: light-dark(#4b525c, #59626e);
 
   /* Typography */
-  --font-ui:    'JetBrains Mono', 'Courier New', monospace;
+  /* Labels use a proportional face: monospace is too wide to fit five mode
+     tabs on a phone at a readable size. Numbers keep the monospace. */
+  --font-ui:    'Source Sans 3', system-ui, sans-serif;
+  --font-num:   'JetBrains Mono', ui-monospace, monospace;
   --font-title: 'Crimson Pro', Georgia, serif;
 
   /* Safe area insets for iPhone notch + home bar */
@@ -88,10 +95,10 @@
   /* Control metrics — one place to scale the whole deck per breakpoint.
      Everything below the board is sized from these, so growing the UI on a
      tablet is a matter of bumping four numbers. */
-  --h-chip:  26px;   /* board-size chips        */
-  --h-tool:  36px;   /* click-tool buttons      */
+  --h-chip:  44px;   /* board-size chips        */
+  --h-tool:  44px;   /* click-tool buttons      */
   --h-piece: 44px;   /* piece-to-place buttons  */
-  --h-tray:  34px;   /* staging tray chips      */
+  --h-tray:  40px;   /* staging tray chips      */
   --h-act:   46px;   /* Solve / Reset           */
   --deck-gap: 8px;
   --edge:    14px;   /* shared left/right inset for every section */
@@ -193,8 +200,8 @@ body {
      blurred header extends up under the iOS status bar / Dynamic Island.
      Never offset the header itself by --sat (sticky or relative top) — that
      shifts it down over the mode selector in standalone mode. */
-  --header-pad-top: 10px;
-  padding: calc(var(--header-pad-top) + var(--sat)) var(--edge) 8px;
+  --header-pad-top: 6px;
+  padding: calc(var(--header-pad-top) + var(--sat)) var(--edge) 6px;
   display: flex;
   align-items: baseline;
   gap: 8px;
@@ -208,6 +215,7 @@ body {
 }
 
 .app-header h1 {
+  align-self: center;
   font-family: var(--font-title);
   font-size: 1.4rem;
   font-weight: 600;
@@ -217,7 +225,8 @@ body {
 }
 
 .app-header .tagline {
-  font-size: 0.68rem;
+  align-self: center;
+  font-size: 0.79rem;
   color: var(--sub);
   letter-spacing: 0.04em;
   text-transform: uppercase;
@@ -227,8 +236,8 @@ body {
 .theme-toggle {
   margin-left: auto;
   align-self: center;
-  width: 32px;
-  height: 32px;
+  width: 40px;
+  height: 40px;
   flex-shrink: 0;
   display: flex;
   align-items: center;
@@ -254,20 +263,24 @@ body {
 }
 
 .mode-tabs {
-  display: grid;
+  display: flex;
   gap: 4px;
-  /* gridTemplateColumns set inline via style prop */
 }
 
 .mode-tab {
+  /* Sized from its own label, then stretched — equal columns would cut the
+     long names short on a narrow phone while the short ones had room over. */
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 34px;
   padding: 5px 4px;
   border-radius: 6px;
   border: 1px solid transparent;
   background: var(--panel);
   color: var(--sub);
   font-family: var(--font-ui);
-  font-size: 0.63rem;
-  font-weight: 500;
+  font-size: 0.86rem;
+  font-weight: 600;
   cursor: pointer;
   transition: background 0.15s, color 0.15s, border-color 0.15s;
   white-space: nowrap;
@@ -283,16 +296,16 @@ body {
 }
 .mode-tab:active { opacity: 0.7; }
 
-/* One shared line for the mode hint and the solve result. Sharing it means a
-   result never pushes the board up — the line is always there, only its text
-   and colour change. Clamped to two lines so a long hint can't grow the strip. */
+/* One shared line for the mode hint and the solve result. Every hint is short
+   enough for one line at 320px, so swapping one for the other never moves the
+   board. The two-line clamp is a backstop for larger text settings. */
 .status-line {
   display: flex;
   align-items: baseline;
   gap: 8px;
   min-height: 1.45em;
   margin-top: 5px;
-  font-size: 0.68rem;
+  font-size: 0.9rem;
   line-height: 1.45;
   color: var(--sub);
 }
@@ -304,7 +317,7 @@ body {
   overflow: hidden;
   animation: hintFade 0.25s ease;
 }
-.status-line.result { font-weight: 700; }
+.status-line.result { font-weight: 600; }
 .status-line.result.success { color: var(--green); }
 .status-line.result.failure { color: var(--red);   }
 .status-line.result.warning { color: var(--amber); }
@@ -312,10 +325,9 @@ body {
 .status-time {
   margin-left: auto;
   flex-shrink: 0;
-  font-size: 0.64rem;
+  font-family: var(--font-num);
+  font-size: 0.79rem;
   font-weight: 700;
-  font-variant-numeric: tabular-nums;
-  opacity: 0.75;
 }
 
 @keyframes hintFade {
@@ -379,6 +391,9 @@ body {
     0 0 0 1px var(--teal-soft),
     0 8px 32px var(--board-shadow);
 }
+
+/* Rows exist for screen readers; the squares lay out on .board-grid itself. */
+.board-row { display: contents; }
 
 /* ── Board cell ─────────────────────────────────────────────── */
 .board-cell {
@@ -498,10 +513,10 @@ body {
 }
 
 .mini-label {
-  font-size: 0.62rem;
-  font-weight: 700;
+  font-size: 0.82rem;
+  font-weight: 600;
   color: var(--sub);
-  letter-spacing: 0.06em;
+  letter-spacing: 0.03em;
   text-transform: uppercase;
   flex-shrink: 0;
 }
@@ -509,19 +524,22 @@ body {
 
 /* Board size chips */
 .chip-group {
+  flex: 1 1 0;
+  max-width: 152px;
   display: flex;
   gap: 4px;
 }
 
 .chip {
-  width: 30px;
+  flex: 1 1 0;
+  min-width: 0;
   height: var(--h-chip);
   border-radius: 5px;
   border: 1px solid var(--border);
   background: var(--panel);
   color: var(--sub);
-  font-family: var(--font-ui);
-  font-size: 0.75rem;
+  font-family: var(--font-num);
+  font-size: 0.93rem;
   font-weight: 700;
   cursor: pointer;
   transition: all 0.15s;
@@ -544,7 +562,7 @@ body {
   border-left: 1px solid var(--border);
 }
 .icon-btn {
-  width: 32px;
+  width: 40px;
   height: var(--h-tool);
   border-radius: 8px;
   border: 1px solid var(--border);
@@ -565,18 +583,19 @@ body {
 
 /* Click tool */
 .tool-btn {
-  flex: 1;
+  flex: 1 1 auto;
+  padding: 0 2px;
   height: var(--h-tool);
   border-radius: 8px;
   border: 1px solid var(--border);
   background: var(--panel);
   color: var(--sub);
   font-family: var(--font-ui);
-  font-size: 0.72rem;
-  font-weight: 700;
+  font-size: 0.93rem;
+  font-weight: 600;
+  white-space: nowrap;
   cursor: pointer;
   transition: all 0.15s;
-  letter-spacing: 0.04em;
   user-select: none;
 }
 .tool-btn.active {
@@ -687,9 +706,9 @@ body {
 }
 
 .tray-colour-label {
-  width: 10px;
-  font-size: 0.62rem;
-  font-weight: 700;
+  width: 11px;
+  font-size: 0.82rem;
+  font-weight: 600;
   color: var(--amber);
   flex-shrink: 0;
 }
@@ -703,8 +722,8 @@ body {
   background: var(--panel);
   color: var(--text);
   font-family: var(--font-ui);
-  font-size: 0.75rem;
-  font-weight: 500;
+  font-size: 0.79rem;
+  font-weight: 600;
   cursor: pointer;
   transition: all 0.15s;
   display: flex;
@@ -713,8 +732,14 @@ body {
   gap: 3px;
   user-select: none;
 }
-.tray-piece-btn .tray-sym { font-size: 1.05rem; line-height: 1; }
-.tray-piece-btn .tray-cnt { font-size: 0.7rem; color: var(--sub); }
+/* Normal weight: the chess glyphs have no bold, so browsers smear a fake one */
+.tray-piece-btn .tray-sym { font-size: 1.05rem; font-weight: 400; line-height: 1; }
+.tray-piece-btn .tray-cnt {
+  font-family: var(--font-num);
+  font-size: 0.79rem;
+  font-weight: 700;
+  color: var(--sub);
+}
 .tray-piece-btn.has-pieces {
   background: var(--amber-dim);
   border-color: var(--amber-border);
@@ -732,15 +757,15 @@ body {
 }
 
 .mod-btn {
-  width: 30px;
+  width: 34px;
   height: var(--h-tray);
   border-radius: 6px;
   border: 1px solid transparent;
   background: var(--panel);
   color: var(--sub);
   font-family: var(--font-ui);
-  font-size: 0.85rem;
-  font-weight: 700;
+  font-size: 1.05rem;
+  font-weight: 600;
   cursor: pointer;
   transition: all 0.15s;
   user-select: none;
@@ -767,24 +792,16 @@ body {
   flex: 1;
   height: var(--h-act);
   border-radius: 10px;
-  border: 1px solid var(--teal);
-  background: var(--teal-dim);
-  color: var(--teal);
+  border: 1px solid var(--solve-bg);
+  background: var(--solve-bg);
+  color: var(--solve-fg);
   font-family: var(--font-ui);
-  font-size: 0.85rem;
-  font-weight: 700;
+  font-size: 1.1rem;
+  font-weight: 600;
   cursor: pointer;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.02em;
   transition: all 0.15s;
   user-select: none;
-  position: relative;
-  overflow: hidden;
-}
-.btn-solve::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(135deg, transparent 40%, var(--teal-soft));
 }
 .btn-solve:active { transform: scale(0.97); }
 
@@ -810,7 +827,7 @@ body {
   to { transform: rotate(360deg); }
 }
 
-.btn-clear {
+.btn-reset {
   height: var(--h-act);
   padding: 0 18px;
   border-radius: 10px;
@@ -818,15 +835,14 @@ body {
   background: var(--panel);
   color: var(--sub);
   font-family: var(--font-ui);
-  font-size: 0.78rem;
-  font-weight: 700;
+  font-size: 1rem;
+  font-weight: 600;
   cursor: pointer;
-  letter-spacing: 0.04em;
   transition: all 0.15s;
   user-select: none;
   flex-shrink: 0;
 }
-.btn-clear:active { transform: scale(0.96); }
+.btn-reset:active { transform: scale(0.96); }
 
 /* ============================================================
    Black piece colour system (violet) + preset squares
@@ -919,13 +935,13 @@ body {
 
   .app-header h1 { font-size: 1.7rem; }
   :root {
-    --h-chip: 32px; --h-tool: 44px; --h-piece: 54px;
-    --h-tray: 42px; --h-act: 54px; --deck-gap: 10px;
+    --h-chip: 44px; --h-tool: 46px; --h-piece: 54px;
+    --h-tray: 44px; --h-act: 54px; --deck-gap: 10px;
   }
-  .chip     { width: 38px; }
-  .mod-btn  { width: 38px; }
-  .colour-btn { width: 38px; }
-  .icon-btn { width: 40px; }
+  .mod-btn  { width: 44px; }
+  .colour-btn { width: 44px; }
+  .icon-btn { width: 44px; }
+  .theme-toggle { width: 44px; height: 44px; }
 
   /* Centre the board in the stage instead of pinning it to the deck. The
      board's width is capped by .app's max-width, so on a tall tablet it
@@ -942,13 +958,9 @@ body {
 
   .app-header h1 { font-size: 1.9rem; }
   :root {
-    --h-chip: 34px; --h-tool: 48px; --h-piece: 60px;
+    --h-chip: 44px; --h-tool: 48px; --h-piece: 60px;
     --h-tray: 46px; --h-act: 58px;
   }
-  .chip     { width: 42px; }
-  .mod-btn  { width: 42px; }
-  .colour-btn { width: 42px; }
-  .icon-btn { width: 44px; }
 }
 
 /* ============================================================
@@ -969,7 +981,7 @@ body {
     display: grid;
     /* The deck takes a share of the width rather than a fixed slab, so a
        narrow landscape phone doesn't hand it a third of the screen. */
-    grid-template-columns: minmax(0, 1fr) clamp(290px, 30%, 400px);
+    grid-template-columns: minmax(0, 1fr) clamp(320px, 30%, 400px);
     grid-template-rows: auto auto minmax(0, 1fr);
     grid-template-areas:
       "header header"
@@ -987,29 +999,54 @@ body {
      column's full height — and centre it again, since here it sits opposite
      a centred deck rather than above one. */
   .stage .board-area { height: 100%; place-items: center; }
+  /* The deck is a narrow column here, so the tray chips need the width more */
+  .mod-btn { width: 36px; }
+}
+
+/* Tablets and desktops use larger text, so the deck column needs more room */
+@media (min-width: 860px) and (min-height: 700px) and (orientation: landscape) {
+  .app { grid-template-columns: minmax(0, 1fr) 400px; }
 }
 
 /* Landscape phones: the header/strip eat scarce height — trim them hard. */
 @media (orientation: landscape) and (max-height: 500px) {
-  .app-header  { --header-pad-top: 6px; padding-bottom: 5px; }
+  .app-header  { --header-pad-top: 3px; padding-bottom: 3px; }
   .app-header h1 { font-size: 1.15rem; }
-  .setup-strip { padding: 6px var(--edge) 5px; }
+  .theme-toggle { width: 32px; height: 32px; }
+  .mode-tab    { min-height: 28px; padding-block: 2px; }
+  .setup-strip { padding: 5px var(--edge) 4px; }
+  .status-line { margin-top: 3px; }
   .stage       { padding: 8px var(--edge); }
   :root {
-    --h-tool: 32px; --h-piece: 38px; --h-tray: 30px; --h-act: 38px;
+    --h-chip: 32px; --h-tool: 34px; --h-piece: 38px; --h-tray: 32px; --h-act: 38px;
     --deck-gap: 6px;
   }
 }
 
 /* ── Short portrait screens: trim chrome so the board keeps room ─── */
 @media (max-height: 720px) and (orientation: portrait) {
-  .app-header  { --header-pad-top: 8px; padding-bottom: 6px; }
-  .setup-strip { padding: 6px var(--edge) 5px; }
+  .app-header  { --header-pad-top: 4px; padding-bottom: 4px; }
+  .theme-toggle { width: 34px; height: 34px; }
+  .mode-tab    { min-height: 28px; padding-block: 2px; }
+  .setup-strip { padding: 5px var(--edge) 4px; }
+  .status-line { margin-top: 3px; }
   .stage       { padding: 8px var(--edge); }
   :root {
-    --h-tool: 34px; --h-piece: 40px; --h-tray: 32px; --h-act: 42px;
+    --h-chip: 32px; --h-tool: 34px; --h-piece: 40px; --h-tray: 32px; --h-act: 42px;
     --deck-gap: 6px;
   }
+}
+
+/* ── Narrow decks: give the tool labels the undo buttons' spare width ── */
+@media (max-width: 359px),
+       (orientation: landscape) and (max-height: 500px) {
+  .tool-bar      { gap: 4px; }
+  .tool-btn      { font-size: 0.86rem; }
+  .history-tools { gap: 3px; padding-left: 4px; }
+  .icon-btn { width: 30px; }
+  .mod-btn  { width: 28px; }
+  .tray-piece-btn { gap: 1px; }
+  .tray-piece-btn .tray-sym { font-size: 1rem; }
 }
 
 /* ============================================================
@@ -1048,18 +1085,14 @@ body {
     background: var(--panel-2);
   }
   .tray-clear-btn:hover:not(:disabled),
-  .btn-clear:hover {
+  .btn-reset:hover {
     color: var(--red);
     border-color: var(--red-border);
     background: var(--red-dim);
   }
-  .btn-solve:hover {
-    background: var(--teal-glow);
+  .btn-solve:not(.solving):hover {
     box-shadow: 0 0 20px var(--teal-glow);
-  }
-  .btn-solve.solving:hover {
-    background: var(--red-dim);
-    box-shadow: none;
+    filter: brightness(1.08);
   }
 }
 
@@ -1067,6 +1100,13 @@ body {
 button:focus-visible {
   outline: 2px solid var(--teal);
   outline-offset: 2px;
+}
+/* Drawn inside the square: the grid clips anything outside it */
+.board-cell:focus { outline: none; }
+.board-cell:focus-visible {
+  outline: 3px solid var(--text);
+  outline-offset: -4px;
+  z-index: 3;
 }
 
 /* Honour the OS reduced-motion preference */

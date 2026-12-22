@@ -20,13 +20,13 @@ export default defineConfig({
 
       manifest: {
         name: "Chess Peace Solver",
-        short_name: "Chess Peace Solver",
+        // Home-screen labels are cut off after about 12 characters.
+        short_name: "Peace Solver",
         description:
           "Place every chess piece so that none can capture another.",
         theme_color: "#080c10",
         background_color: "#080c10",
         display: "standalone",
-        orientation: "portrait",
         scope: `/${REPO_NAME}/`,
         start_url: `/${REPO_NAME}/`,
         icons: [
@@ -46,27 +46,6 @@ export default defineConfig({
 
       workbox: {
         globPatterns: ["**/*.{js,css,html,png,ico,svg,woff2}"],
-        // Cache Google Fonts so typography survives offline (standard
-        // Workbox recipe: stylesheet revalidates, font files cache-first).
-        runtimeCaching: [
-          {
-            urlPattern: /^https:\/\/fonts\.googleapis\.com\/.*/i,
-            handler: "StaleWhileRevalidate",
-            options: { cacheName: "google-fonts-stylesheets" },
-          },
-          {
-            urlPattern: /^https:\/\/fonts\.gstatic\.com\/.*/i,
-            handler: "CacheFirst",
-            options: {
-              cacheName: "google-fonts-webfonts",
-              expiration: {
-                maxEntries: 12,
-                maxAgeSeconds: 60 * 60 * 24 * 365,
-              },
-              cacheableResponse: { statuses: [0, 200] },
-            },
-          },
-        ],
         // Prevent the service worker from intercepting cross-origin requests
         navigateFallback: `/${REPO_NAME}/index.html`,
         navigateFallbackDenylist: [/^\/api/],

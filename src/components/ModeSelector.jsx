@@ -12,7 +12,6 @@ export default function ModeSelector({ modes, active, hint, result, onChange }) 
         className="mode-tabs"
         role="tablist"
         aria-label="Game mode"
-        style={{ gridTemplateColumns: `repeat(${modes.length}, 1fr)` }}
       >
         {modes.map((mode) => (
           <button

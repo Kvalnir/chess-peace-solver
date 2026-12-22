@@ -1,26 +1,43 @@
-import { useRef, useCallback } from "react";
-import { PIECE_SYMBOLS } from "../solver/engine.js";
+import { useRef, useCallback, useState } from "react";
+import { PIECE_SYMBOLS, PIECE_NAMES } from "../solver/engine.js";
+
+const ARROWS = {
+  ArrowUp: [-1, 0], ArrowDown: [1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1],
+};
+
+const pieceName = ({ kind, colour }) =>
+  `${colour === "B" ? "black" : "white"} ${PIECE_NAMES[kind].toLowerCase()}`;
 
 export default function Board({
   boardRows, boardCols, cells, solutionMap,
   activeTool, onCellAction,
 }) {
-  const gridRef  = useRef(null);
-  const paintRef = useRef(null);
+  const gridRef   = useRef(null);
+  const paintRef  = useRef(null);
+  const strokeRef = useRef(0);
 
+  // The one square Tab lands on; arrow keys move it. Clamped when rendering,
+  // so shrinking the board can't leave it out of reach.
+  const [cursor, setCursor] = useState([0, 0]);
+  const cursorRow = Math.min(cursor[0], boardRows - 1);
+  const cursorCol = Math.min(cursor[1], boardCols - 1);
+
+  // What the active tool does to this square. The answer is fixed for a whole
+  // drag: one that starts by blocking blocks, one that starts on a blocked
+  // square only unblocks.
   const getAction = useCallback((r, c) => {
-    const current = cells[`${r},${c}`];
-    if (activeTool === "erase")  return "erase";
-    if (activeTool === "block")  return current?.type === "blocked" ? "erase" : "block";
-    if (activeTool === "preset") {
-      // Can only mark empty squares as preset
-      if (current?.type === "fixed" || current?.type === "blocked") return null;
-      return current?.type === "preset" ? "erase" : "preset";
+    const type = cells[`${r},${c}`]?.type;
+    switch (activeTool) {
+      case "erase":  return "erase";
+      case "block":  return type === "blocked" ? "unblock" : "block";
+      case "preset":
+        // Can only mark empty squares as preset
+        if (type === "fixed" || type === "blocked") return null;
+        return type === "preset" ? "unpreset" : "preset";
+      default:       // "place"
+        if (type === "blocked") return null;
+        return type === "fixed" ? "remove" : "place";
     }
-    // "place" tool — placing on a fixed piece toggles it off (handled in
-    // App, which also restores any preset marker the piece was covering)
-    if (current?.type === "blocked") return null;
-    return "place";
   }, [activeTool, cells]);
 
   const getCellAt = useCallback((x, y) => {
@@ -31,6 +48,8 @@ export default function Board({
   }, []);
 
   const handlePointerDown = useCallback((e) => {
+    // Primary button and first finger only: a right-click shouldn't paint.
+    if (e.button !== 0 || !e.isPrimary) return;
     e.preventDefault();
     const cell = getCellAt(e.clientX, e.clientY);
     if (!cell) return;
@@ -38,24 +57,56 @@ export default function Board({
     const { r, c } = cell;
     const action = getAction(r, c);
     if (!action) return;
-    paintRef.current = { action, visited: new Set([`${r},${c}`]) };
-    // First square of the stroke — the one that opens a new undo entry.
-    onCellAction(r, c, action, true);
+    // Every square of a drag carries the same stroke id, so it undoes as one.
+    const stroke = ++strokeRef.current;
+    paintRef.current = { action, stroke, visited: new Set([`${r},${c}`]) };
+    onCellAction(r, c, action, stroke, false);
   }, [getCellAt, getAction, onCellAction]);
 
   const handlePointerMove = useCallback((e) => {
-    if (!paintRef.current) return;
+    if (!paintRef.current || !e.isPrimary) return;
     const cell = getCellAt(e.clientX, e.clientY);
     if (!cell) return;
     const { r, c } = cell;
+    const { action, stroke, visited } = paintRef.current;
     const key = `${r},${c}`;
-    if (paintRef.current.visited.has(key)) return;
-    paintRef.current.visited.add(key);
-    // Continuation of the same stroke — folds into the entry above.
-    onCellAction(r, c, paintRef.current.action, false);
+    if (visited.has(key)) return;
+    visited.add(key);
+    onCellAction(r, c, action, stroke, true);
   }, [getCellAt, onCellAction]);
 
-  const handlePointerUp = useCallback(() => { paintRef.current = null; }, []);
+  const handlePointerUp = useCallback((e) => {
+    if (e.isPrimary) paintRef.current = null;
+  }, []);
+
+  // Arrows move between squares; Enter or Space is a tap.
+  const handleKeyDown = (e) => {
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    const step = ARROWS[e.key];
+    if (step) {
+      e.preventDefault();
+      const r = Math.max(0, Math.min(boardRows - 1, cursorRow + step[0]));
+      const c = Math.max(0, Math.min(boardCols - 1, cursorCol + step[1]));
+      setCursor([r, c]);
+      gridRef.current?.querySelector(`[data-row="${r}"][data-col="${c}"]`)?.focus();
+    } else if (e.key === "Enter" || e.key === " ") {
+      e.preventDefault();
+      if (e.repeat) return;
+      const action = getAction(cursorRow, cursorCol);
+      if (action) onCellAction(cursorRow, cursorCol, action, ++strokeRef.current, false);
+    }
+  };
+
+  const describe = (r, c) => {
+    const cell = cells[`${r},${c}`];
+    const sol  = solutionMap[`${r},${c}`];
+    const what =
+      sol                      ? pieceName(sol) :
+      cell?.type === "fixed"   ? pieceName(cell) :
+      cell?.type === "blocked" ? "blocked" :
+      cell?.type === "preset"  ? "preset" : "empty";
+    return `${String.fromCharCode(65 + c)}${boardRows - r}, ${what}`;
+  };
 
   const isBlocked = (r, c) =>
     r >= 0 && r < boardRows && c >= 0 && c < boardCols &&
@@ -92,12 +143,12 @@ export default function Board({
       let glyph = null;
       if (solPiece) {
         cls += ` solution-piece${solPiece.colour === "B" ? " black" : ""}`;
-        glyph = <span className="piece-glyph">{solPiece.symbol}</span>;
+        glyph = <span className="piece-glyph" aria-hidden="true">{PIECE_SYMBOLS[solPiece.colour + solPiece.kind]}</span>;
       } else if (cellData?.type === "preset") {
         cls += " preset";
       } else if (cellData?.type === "fixed") {
         cls += ` fixed-piece${cellData.colour === "B" ? " black" : ""}`;
-        glyph = <span className="piece-glyph">{PIECE_SYMBOLS[cellData.colour + cellData.kind]}</span>;
+        glyph = <span className="piece-glyph" aria-hidden="true">{PIECE_SYMBOLS[cellData.colour + cellData.kind]}</span>;
       }
       content = <>{edges}{glyph}</>;
     }
@@ -115,7 +166,9 @@ export default function Board({
         data-row={r}
         data-col={c}
         role="gridcell"
-        aria-label={`${String.fromCharCode(65 + c)}${boardRows - r}`}
+        aria-label={describe(r, c)}
+        tabIndex={r === cursorRow && c === cursorCol ? 0 : -1}
+        onFocus={() => setCursor([r, c])}
         style={style}
       >
         {content}
@@ -128,6 +181,7 @@ export default function Board({
       ref={gridRef}
       className="board-grid"
       role="grid"
+      aria-label="Board"
       style={{
         "--board-cols": boardCols,
         "--board-rows": boardRows,
@@ -136,10 +190,13 @@ export default function Board({
       onPointerMove={handlePointerMove}
       onPointerUp={handlePointerUp}
       onPointerCancel={handlePointerUp}
+      onKeyDown={handleKeyDown}
     >
-      {Array.from({ length: boardRows }, (_, r) =>
-        Array.from({ length: boardCols }, (_, c) => renderCell(r, c))
-      )}
+      {Array.from({ length: boardRows }, (_, r) => (
+        <div key={r} role="row" className="board-row">
+          {Array.from({ length: boardCols }, (_, c) => renderCell(r, c))}
+        </div>
+      ))}
     </div>
   );
 }

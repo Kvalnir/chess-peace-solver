@@ -1,4 +1,4 @@
-import { PIECE_SYMBOLS, ALL_KINDS } from "../solver/engine.js";
+import { PIECE_SYMBOLS, PIECE_NAMES, ALL_KINDS } from "../solver/engine.js";
 
 /**
  * StagingTray
@@ -16,7 +16,7 @@ export default function StagingTray({
   const hasStaged = Object.values(stagedCounts).some((c) => c > 0);
 
   return (
-    <div className="tray-card" aria-label="Staging tray">
+    <div className="tray-card" role="group" aria-label="Staging tray">
       <div className="tray-rows">
         {rows.map(({ colour, label }) => {
           const isBlack = colour === "B";
@@ -33,7 +33,7 @@ export default function StagingTray({
                     key={kind}
                     className={`tray-piece-btn${cnt > 0 ? (isBlack ? " has-pieces black" : " has-pieces") : ""}`}
                     onClick={() => onPieceClick(kind, colour)}
-                    aria-label={`${isBlack ? "Black" : "White"} ${kind}: ${cnt} staged`}
+                    aria-label={`${isBlack ? "Black" : "White"} ${PIECE_NAMES[kind]}: ${cnt} in the tray`}
                   >
                     <span className="tray-sym" aria-hidden="true">{sym}</span>
                     <span className="tray-cnt" aria-hidden="true">{cnt}</span>

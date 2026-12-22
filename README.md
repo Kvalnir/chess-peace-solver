@@ -10,19 +10,20 @@ A mobile-first Progressive Web App (PWA) for solving [Chess Peace](https://chess
 
 - **All five puzzle modes** — Classic, Multiples, Two-Colour, Islands, Presets
 - **Board-first layout** — the controls are packed into four compact rows so the board takes everything left over; on a phone it ends up limited by the width of the screen rather than by the chrome around it
-- **Fits any window** — the whole UI always sizes to the viewport with no scrolling, and rebalances on resize or orientation change. If a screen is too small even at the minimum cell size, the page scrolls rather than clipping
+- **Fits any window** — the whole UI sizes to the viewport without scrolling, and rebalances on resize or orientation change. Only a screen too small for the minimum cell size scrolls
 - **Side-by-side in landscape** — in a window wider than it is tall, the controls move beside the board so it can use the full height
 - **Light & dark themes** — follows your OS appearance by default; tap the header icon to cycle 🌙 Dark → ☀️ Light → 🖥️ System. Your choice is remembered, and the PWA status-bar colour matches the active theme
 - **Tap-to-place & drag-paint** — touch-optimised board interaction
+- **Keyboard & screen reader support** — `Tab` to the board, move with the arrow keys, and press `Enter` or `Space` to use the active tool. Each square announces what is on it
 - **Undo & redo** — steps back through board edits, tray changes, board size, mode switches and Reset; a whole drag-painted run is a single step
 - **Region outlines** — blocked squares render as one solid mass, and accessible squares get a teal boundary line wherever they meet a blocked square, so each playable island reads clearly at a glance
-- **Non-square boards** — set columns and rows independently (4–6)
-- **Smart staging tray** — auto-populated with one of each piece in Classic/Islands/Presets modes; stays in sync as you place and remove fixed pieces
+- **Non-square boards** — 4 to 6 columns and rows. Choosing the columns sets the rows to match, so set the rows second
+- **Smart staging tray** — auto-populated with one of each piece in Classic/Islands/Presets modes; placing a piece takes it out of the tray, and removing it puts it back
 - **Preset squares** — mark positions with a circle (○) in Presets mode; every marked square must be occupied in the solution, but pieces may be placed anywhere on the board
 - **WebWorker solver** — runs off the main thread so the UI never freezes; the Solve button doubles as **Cancel** while a search is running, and any board edit mid-solve discards the stale search automatically
-- **Solve time display** — the result and compute time appear on the line under the mode tabs, sharing it with the mode hint so nothing on the page moves when a solve finishes
+- **Solve time display** — the result and compute time appear on the line under the mode tabs, sharing it with the mode hint so nothing on the page moves when a solve finishes. If pieces you placed already attack each other, it says so
 - **Animated reveal** — solution pieces pop onto the board one by one (honours your OS reduced-motion setting)
-- **Offline capable** — works without an internet connection once installed
+- **Offline capable** — works without an internet connection after the first visit, fonts included
 - **iOS PWA** — install via Safari → Share → Add to Home Screen
 
 ---
@@ -45,10 +46,10 @@ A mobile-first Progressive Web App (PWA) for solving [Chess Peace](https://chess
 |---|---|
 | **✦ Place** | Tap empty square to place selected piece · Tap piece again to remove |
 | **█ Block** | Tap to mark a square inaccessible · Tap again to unblock |
-| **○ Preset** | *(Presets mode only)* Tap to mark a position that must contain a piece · Tap again to unmark · Placing a piece or block on a marker hides it; removing them restores it |
-| **✕ Erase** | Tap anything to remove it |
+| **○ Preset** | *(Presets mode only)* Tap to mark a position that must contain a piece · Tap again to unmark · Placing a piece or block on a marker hides it; removing the piece or block brings it back |
+| **✕ Erase** | Tap anything to remove it · A marker hidden underneath comes back; tap again to remove that too |
 
-**Drag-paint:** Hold and drag across squares to apply the same action to multiple squares at once.
+**Drag-paint:** Hold and drag across squares to apply the same action to multiple squares at once. The first square decides the action, so a drag that starts by blocking only blocks. In Classic, Islands and Presets modes, dragging with Place stops when the tray has no more of that piece.
 
 **Piece picker:** The row of piece buttons appears while the **Place** tool is active — it only affects what that tool puts down. The selected piece is tinted the colour it will have on the board. In Two-Colour mode a White/Black toggle (hollow/filled square) appears beside it.
 
@@ -60,9 +61,9 @@ A mobile-first Progressive Web App (PWA) for solving [Chess Peace](https://chess
 |---|---|
 | **Classic** | One of each piece type — tray auto-fills with all six |
 | **Multiples** | Multiple copies of the same piece — add as many as needed |
-| **Two-Colour** | White and black pieces coexist; only opposite colours threaten each other |
+| **Two-Colour** | White and black share the board; only opposite colours threaten each other. Leaving this mode removes the black pieces (undo brings them back) |
 | **Islands** | Blocked squares divide the board; pieces only threaten within their island |
-| **Presets** | Mark the squares where pieces must go (○), then stage the pieces — tray auto-fills with all six |
+| **Presets** | Mark the squares (○) that must hold a piece — tray auto-fills with all six |
 
 ### Staging tray
 
@@ -76,7 +77,7 @@ The tray holds pieces for the solver to auto-place.
 
 ### Reset
 
-Clears the board and restores defaults — tool resets to **Block**, staging tray repopulates for relevant modes.
+Clears the board, refills the staging tray (or empties it in Multiples and Two-Colour modes) and switches to the **Block** tool. The board size and mode stay as they are.
 
 ---
 
@@ -86,7 +87,8 @@ Clears the board and restores defaults — tool resets to **Block**, staging tra
 |---|---|
 | 🟡 Amber | White piece / White player — whether placed by you or by the solver |
 | 🟣 Violet | Black piece / Black player — whether placed by you or by the solver |
-| 🩵 Teal | Preset markers (○) and accessible-region outlines |
+| 🩵 Teal | Preset markers (○) and accessible-region outlines · also the selected tab, tool and size, and the Solve button |
+| 🟢 Green / 🔴 Red | Solution found / no solution, and Cancel |
 
 ---
 
@@ -95,8 +97,8 @@ Clears the board and restores defaults — tool resets to **Block**, staging tra
 ```
 chess-peace-solver/
 ├── .github/
-│   ├── workflows/deploy.yml       # GitHub Actions — auto build & deploy
-│   ├── workflows/ci.yml           # Vulnerability audit + build check (also weekly)
+│   ├── workflows/deploy.yml       # GitHub Actions — check, build & deploy
+│   ├── workflows/ci.yml           # Audit, tests + build check (also weekly)
 │   └── dependabot.yml             # Monthly dependency-update PRs
 ├── public/
 │   ├── icons/                     # PWA icons (192px, 512px, apple-touch)
@@ -105,14 +107,17 @@ chess-peace-solver/
 │   ├── solver/
 │   │   ├── engine.js              # Core backtracking solver (ported from Python)
 │   │   └── worker.js              # WebWorker wrapper
+│   ├── state/
+│   │   └── puzzle.js              # Board, tray & undo history rules (pure reducer)
 │   ├── components/
-│   │   ├── Board.jsx              # Interactive grid with drag-paint
+│   │   ├── Board.jsx              # Interactive grid: drag-paint + keyboard
 │   │   ├── Controls.jsx           # Board size, tools, piece picker, undo/redo
 │   │   ├── StagingTray.jsx        # Piece queue for the solver
 │   │   └── ModeSelector.jsx       # Mode tabs + shared hint/result status line
-│   ├── App.jsx                    # Root component, state & undo history
-│   ├── main.jsx                   # React entry point
+│   ├── App.jsx                    # Root component, solver lifecycle & theme
+│   ├── main.jsx                   # React entry point + fonts
 │   └── index.css                  # Layout, light + dark themes (light-dark() tokens)
+├── test/                          # Solver and puzzle-state tests (npm test)
 ├── index.html                     # iOS PWA meta tags
 ├── vite.config.js                 # Vite + PWA plugin config
 ├── package.json
@@ -125,13 +130,14 @@ chess-peace-solver/
 
 | | |
 |---|---|
-| Framework | React 18 |
+| Framework | React 19 |
 | Bundler | Vite 8 |
 | PWA | vite-plugin-pwa (Workbox) |
 | Styling | Plain CSS custom properties |
+| Fonts | Crimson Pro (title), Source Sans 3 (labels), JetBrains Mono (numbers) — self-hosted via Fontsource |
 | Solver | Pure JS backtracking, runs in a WebWorker |
 | Hosting | GitHub Pages (free) |
-| Bundle size | ~57 KB gzipped (51 KB of it the React/app chunk) |
+| Bundle size | ~80 KB gzipped (~75 KB of it the React/app chunk), plus ~70 KB of fonts |
 
 ---
 
@@ -142,6 +148,7 @@ Requires [Node.js](https://nodejs.org/) 20.19 or newer (Vite 8's minimum; CI bui
 ```bash
 npm ci           # install the exact versions recorded in package-lock.json
 npm run dev      # start the Vite dev server with hot reload
+npm test         # run the solver and puzzle-state tests
 npm run build    # produce the production bundle in dist/
 npm run preview  # serve the built bundle locally to verify it
 ```
@@ -150,16 +157,16 @@ npm run preview  # serve the built bundle locally to verify it
 
 ## Deploying Changes
 
-This repo uses GitHub Actions (`.github/workflows/deploy.yml`). Every push to `main` automatically triggers a rebuild and redeploy — no local tools needed.
+This repo uses GitHub Actions (`.github/workflows/deploy.yml`). Every push to `main` automatically runs the checks, then rebuilds and redeploys — no local tools needed. If a check fails, the live site stays as it was.
 
 To update the live app:
 1. Commit a change to `main` (edit locally and push, or edit a file directly on GitHub via the pencil icon)
-2. Wait ~60 seconds for the Actions workflow to build and deploy
+2. Wait a minute or two for the Actions workflow to check, build and deploy
 3. The live URL updates automatically
 
 ### Dependency security
 
-`package-lock.json` pins every package to an exact version, and both workflows install from it with `npm ci`, so the live site ships exactly the versions that were checked. The CI workflow (`.github/workflows/ci.yml`) runs `npm audit` and a test build on every push and pull request, and again every Monday, so a newly published vulnerability turns the check red even when nothing has changed. Dependabot opens monthly PRs to bump dependencies; CI checks each one, so merge them when green.
+`package-lock.json` pins every package to an exact version, and both workflows install from it with `npm ci`, so the live site ships exactly the versions that were checked. The CI workflow (`.github/workflows/ci.yml`) audits the dependencies, runs the tests and does a test build on every pull request, before every deploy, and again every Monday. A known vulnerability in a package that ships to visitors fails the check; one in a build tool only shows a warning, because Dependabot already opens a PR for it. Dependabot opens monthly PRs to bump dependencies; CI checks each one, so merge them when green.
 
 If you edit `package.json` by hand, run `npm install` once to update `package-lock.json`, and commit both files together.
 
@@ -172,7 +179,7 @@ The engine is a direct JavaScript port of the original Python notebook:
 - **Backtracking search** with early constraint pruning
 - **Heuristic ordering** — heavier pieces placed first (Q → R → B → K → N → P) to fail fast
 - **Symmetry breaking** — identical pieces (same kind and colour) are forced into increasing board order, pruning the redundant permutations of *k* copies down to one — a large speedup in Multiples mode
-- **Precomputed ray cache** — all sliding-piece attack lines built once at board initialisation for O(1) lookup during search
+- **Precomputed ray cache** — all sliding-piece attack lines built once at board initialisation, so the search never re-walks the board
 - **Island BFS** — flood-fill assigns each accessible square an island ID; threats are filtered to same-island pairs in Islands mode
 - **Two-colour exemption** — same-colour pieces skip the threat check entirely
 - **Preset square constraint** — in Presets mode, pieces may be placed on any accessible square, but every marked square must be occupied in the final solution; preset squares are tried first and branches are pruned early when remaining empty presets exceed pieces left to place

@@ -123,9 +123,25 @@ export class Board {
 // Preset squares are tried first; branches where empty presets exceed pieces
 // remaining are pruned immediately.
 
+// True when two pieces already fixed on the board attack each other. No
+// placement of the remaining pieces can fix that, so solve() gives up at once.
+export function hasFixedConflict(boardConfig, pieces) {
+  const { rows, cols, blocked, islandsMode, twoColour } = boardConfig;
+  return fixedPiecesClash(new Board(rows, cols, blocked, islandsMode, twoColour), pieces);
+}
+
+function fixedPiecesClash(board, pieces) {
+  const fixed = pieces.filter(p => p.fixedPos !== null);
+  return fixed.some((a, i) => fixed.slice(i + 1).some(b =>
+    board.threatens(a.kind, a.colour, ...a.fixedPos, b.kind, b.colour, ...b.fixedPos)));
+}
+
 export function solve(boardConfig, pieces) {
   const { rows, cols, blocked, islandsMode, twoColour, presetSquares = [] } = boardConfig;
   const board = new Board(rows, cols, blocked, islandsMode, twoColour);
+
+  // The search below only tests the pieces it places, never fixed against fixed.
+  if (fixedPiecesClash(board, pieces)) return null;
 
   const fixedIdx = [], freeIdx = [];
   for (let i = 0; i < pieces.length; i++)
