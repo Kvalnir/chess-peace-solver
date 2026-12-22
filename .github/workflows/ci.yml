@@ -1,16 +1,15 @@
-# CI: every push to main and every PR installs the exact versions in
-# package-lock.json, scans them for known vulnerabilities, and proves the
-# production bundle still builds.
+# CI: every PR and every deploy installs the exact versions in
+# package-lock.json, scans them for known vulnerabilities, runs the tests, and
+# proves the production bundle still builds.
 #
-# The weekly scheduled run keeps the audit honest even when no commits land:
-# an advisory published against an unchanged main turns the check red instead
-# of staying green forever. Dependabot PRs ride this same pipeline, so
+# Pushes to main reach this through deploy.yml, which calls it and won't deploy
+# unless it passes. The weekly scheduled run catches an advisory published
+# against an unchanged main. Dependabot PRs ride this same pipeline, so
 # "merge when green" carries real assurance.
 name: CI
 
 on:
-  push:
-    branches: [main]
+  workflow_call:
   pull_request:
   schedule:
     - cron: "0 6 * * 1" # Mondays 06:00 UTC
@@ -38,11 +37,17 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      # Checks every installed package, build tools included: a Vite
-      # dev-server advisory still matters when running `npm run dev` locally.
-      # Fails the job on any known vulnerability.
-      - name: Audit dependencies for vulnerabilities
-        run: npm audit
+      # Fails the job: these packages run in visitors' browsers.
+      - name: Audit shipped dependencies
+        run: npm audit --omit=dev
+
+      # Warns only: build tools never reach the site, and Dependabot already
+      # opens a PR for each fix. Failing here would hold up unrelated deploys.
+      - name: Audit build tools
+        run: npm audit || echo "::warning::npm audit found vulnerabilities in build tools. See the log above and the open Dependabot PRs."
+
+      - name: Run tests
+        run: npm test
 
       - name: Build production bundle
         run: npm run build

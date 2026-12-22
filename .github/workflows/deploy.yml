@@ -5,18 +5,24 @@ on:
     branches: [main]
   workflow_dispatch:
 
+# Read-only by default. Only the deploy job, which runs no project code, gets
+# the rights to publish.
 permissions:
   contents: read
-  pages: write
-  id-token: write
 
 concurrency:
   group: "pages"
   cancel-in-progress: false
 
 jobs:
+  # The audit, tests and test build. Nothing below runs unless this passes.
+  check:
+    name: Check
+    uses: ./.github/workflows/ci.yml
+
   build:
     name: Build
+    needs: check
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -44,6 +50,9 @@ jobs:
     name: Deploy
     needs: build
     runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
