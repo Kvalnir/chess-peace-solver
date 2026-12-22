@@ -1,5 +1,14 @@
 // ─────────────────────────────────────────────────────────────────────────────
 // Chess Peace Solver Engine
+//
+// Rules, checked against the game itself (chesspeace.app):
+// - Pieces attack as in chess. White pawns attack up the board, black down.
+// - Sliding pieces stop at a blocked square and at the first piece in the way.
+// - Knights jump over both.
+// - In Two-Colour mode only opposite colours threaten each other. Either
+//   colour still blocks a line.
+// - Islands mode has no rule of its own. The gap stops sliding pieces, but a
+//   knight can jump it, and squares that touch at a corner are still adjacent.
 // ─────────────────────────────────────────────────────────────────────────────
 
 export const PIECE_NAMES = {
@@ -22,13 +31,14 @@ export const ALL_KINDS = ["K", "Q", "R", "B", "N", "P"];
 
 const coordKey = (r, c) => (r << 4) | c;
 
+const NO_SQUARES = [];
+
 export class Board {
-  constructor(rows, cols, blocked = [], islandsMode = false, twoColour = false) {
-    this.rows        = rows;
-    this.cols        = cols;
-    this.islandsMode = islandsMode;
-    this.twoColour   = twoColour;
-    this.blockedSet  = new Set(blocked.map(([r, c]) => coordKey(r, c)));
+  constructor(rows, cols, blocked = [], twoColour = false) {
+    this.rows       = rows;
+    this.cols       = cols;
+    this.twoColour  = twoColour;
+    this.blockedSet = new Set(blocked.map(([r, c]) => coordKey(r, c)));
 
     this.accessible = [];
     for (let r = 0; r < rows; r++)
@@ -36,85 +46,110 @@ export class Board {
         if (!this.blockedSet.has(coordKey(r, c)))
           this.accessible.push([r, c]);
 
-    this.islandMap = new Map();
-    if (islandsMode) this._buildIslands();
-
-    this.rayCache = new Map();
-    this._precomputeRays();
-  }
-
-  _buildIslands() {
-    const visited = new Set();
-    let islandId = 0;
-    for (const [sr, sc] of this.accessible) {
-      const sk = coordKey(sr, sc);
-      if (visited.has(sk)) continue;
-      const queue = [[sr, sc]];
-      visited.add(sk);
-      for (let qi = 0; qi < queue.length; qi++) {
-        const [r, c] = queue[qi];
-        this.islandMap.set(coordKey(r, c), islandId);
-        for (const [dr, dc] of [[-1,0],[1,0],[0,-1],[0,1]]) {
-          const nr = r+dr, nc = c+dc, nk = coordKey(nr, nc);
-          if (!visited.has(nk) && this._inBounds(nr,nc) && !this.blockedSet.has(nk)) {
-            visited.add(nk); queue.push([nr, nc]);
-          }
-        }
-      }
-      islandId++;
-    }
+    this._precomputeLines();
   }
 
   _inBounds(r, c) { return r >= 0 && r < this.rows && c >= 0 && c < this.cols; }
 
-  _precomputeRays() {
+  // For every pair of squares joined by an unbroken straight or diagonal line,
+  // the squares in between. Pairs with a blocked square between are left out.
+  _precomputeLines() {
+    this.straight = new Map();
+    this.diagonal = new Map();
     for (const [sr, sc] of this.accessible) {
       for (const [dr, dc] of [[0,1],[0,-1],[1,0],[-1,0],[1,1],[1,-1],[-1,1],[-1,-1]]) {
-        const squares = [];
-        let r = sr, c = sc;
-        while (true) {
+        const lines = dr === 0 || dc === 0 ? this.straight : this.diagonal;
+        const between = [];
+        let r = sr + dr, c = sc + dc;
+        while (this._inBounds(r, c) && !this.blockedSet.has(coordKey(r, c))) {
+          lines.set(this._pairKey(sr, sc, r, c), [...between]);
+          between.push(coordKey(r, c));
           r += dr; c += dc;
-          if (!this._inBounds(r,c) || this.blockedSet.has(coordKey(r,c))) break;
-          squares.push([r, c]);
         }
-        this.rayCache.set(`${coordKey(sr,sc)},${dr},${dc}`, squares);
       }
     }
   }
 
-  _rayContains(sr, sc, dr, dc, tr, tc) {
-    const ray = this.rayCache.get(`${coordKey(sr,sc)},${dr},${dc}`);
-    if (!ray) return false;
-    for (const [r,c] of ray) if (r===tr && c===tc) return true;
-    return false;
-  }
+  _pairKey(r1, c1, r2, c2) { return (coordKey(r1, c1) << 8) | coordKey(r2, c2); }
 
-  attacks(kind, colour, r1, c1, r2, c2) {
-    if (this.islandsMode &&
-        this.islandMap.get(coordKey(r1,c1)) !== this.islandMap.get(coordKey(r2,c2)))
-      return false;
+  // The squares a piece's attack passes over to reach (r2, c2), or null if it
+  // can't attack that square at all. The attack only lands if they're empty.
+  attackPath(kind, colour, r1, c1, r2, c2) {
+    const dr = Math.abs(r2 - r1), dc = Math.abs(c2 - c1);
     switch (kind) {
-      case "K": return Math.max(Math.abs(r2-r1), Math.abs(c2-c1)) === 1;
-      case "N": { const dr=Math.abs(r2-r1),dc=Math.abs(c2-c1); return (dr===1&&dc===2)||(dr===2&&dc===1); }
-      case "R":
-        if (r1===r2) return this._rayContains(r1,c1,0,c2>c1?1:-1,r2,c2);
-        if (c1===c2) return this._rayContains(r1,c1,r2>r1?1:-1,0,r2,c2);
-        return false;
-      case "B":
-        if (Math.abs(r2-r1)!==Math.abs(c2-c1)) return false;
-        return this._rayContains(r1,c1,r2>r1?1:-1,c2>c1?1:-1,r2,c2);
-      case "Q":
-        return this.attacks("R",colour,r1,c1,r2,c2)||this.attacks("B",colour,r1,c1,r2,c2);
-      case "P":
-        return r2===r1+(colour==="B"?1:-1) && Math.abs(c2-c1)===1;
-      default: return false;
+      case "K": return Math.max(dr, dc) === 1 ? NO_SQUARES : null;
+      case "N": return dr * dc === 2 ? NO_SQUARES : null;
+      case "P": return r2 === r1 + (colour === "B" ? 1 : -1) && dc === 1 ? NO_SQUARES : null;
+      case "R": return this.straight.get(this._pairKey(r1, c1, r2, c2)) ?? null;
+      case "B": return this.diagonal.get(this._pairKey(r1, c1, r2, c2)) ?? null;
+      case "Q": {
+        const key = this._pairKey(r1, c1, r2, c2);
+        return this.straight.get(key) ?? this.diagonal.get(key) ?? null;
+      }
+      default: return null;
     }
   }
 
-  threatens(kA, cA, r1, c1, kB, cB, r2, c2) {
-    if (this.twoColour && cA === cB) return false;
-    return this.attacks(kA,cA,r1,c1,r2,c2) || this.attacks(kB,cB,r2,c2,r1,c1);
+  // Whether pieces a and b, each { kind, colour, r, c }, are in each other's
+  // line of attack, ignoring any piece in between.
+  //
+  // With one colour that settles it: whichever piece is first in line is
+  // attacked instead, so a piece in between never helps.
+  inLine(a, b) {
+    if (this.twoColour && a.colour === b.colour) return false;
+    return this.attackPath(a.kind, a.colour, a.r, a.c, b.r, b.c) !== null
+        || this.attackPath(b.kind, b.colour, b.r, b.c, a.r, a.c) !== null;
   }
+
+  // Two-Colour mode, where a piece in between can help. An open line of attack
+  // can still be shut by a shield, but only one of the attacker's own colour:
+  // any other piece there would be attacked itself. `left` counts the pieces
+  // still to be placed, per colour. True when they can't shut every line. Lines
+  // that share a square might share a shield, so those count once.
+  cannotShield(placed, occupied, left) {
+    const needed = { W: 0, B: 0 };
+    const counted = { W: new Set(), B: new Set() };
+    for (const from of placed) {
+      for (const to of placed) {
+        if (from.colour === to.colour) continue;
+        const path = this.attackPath(from.kind, from.colour, from.r, from.c, to.r, to.c);
+        if (path === null || path.some(k => occupied.has(k))) continue;
+        if (path.length === 0) return true;
+        const seen = counted[from.colour];
+        if (path.some(k => seen.has(k))) continue;
+        for (const k of path) seen.add(k);
+        if (++needed[from.colour] > left[from.colour]) return true;
+      }
+    }
+    return false;
+  }
+}
+
+const atFixedPos = (p) => ({ kind: p.kind, colour: p.colour, r: p.fixedPos[0], c: p.fixedPos[1] });
+
+const countColours = (pieces) => {
+  const left = { W: 0, B: 0 };
+  for (const p of pieces) left[p.colour]++;
+  return left;
+};
+
+const anyInLine = (board, placed) =>
+  placed.some((a, i) => placed.slice(i + 1).some(b => board.inLine(a, b)));
+
+function fixedPiecesClash(board, pieces) {
+  const fixed = pieces.filter(p => p.fixedPos !== null).map(atFixedPos);
+  if (!board.twoColour) return anyInLine(board, fixed);
+  return board.cannotShield(
+    fixed,
+    new Set(fixed.map(p => coordKey(p.r, p.c))),
+    countColours(pieces.filter(p => p.fixedPos === null))
+  );
+}
+
+// True when pieces already fixed on the board attack each other and nothing
+// left to place could change that.
+export function hasFixedConflict({ rows, cols, blocked, twoColour }, pieces) {
+  return fixedPiecesClash(new Board(rows, cols, blocked, twoColour), pieces);
 }
 
 // ── Solver ────────────────────────────────────────────────────────────────────
@@ -123,26 +158,25 @@ export class Board {
 // Preset squares are tried first; branches where empty presets exceed pieces
 // remaining are pruned immediately.
 
-// True when two pieces already fixed on the board attack each other. No
-// placement of the remaining pieces can fix that, so solve() gives up at once.
-export function hasFixedConflict(boardConfig, pieces) {
-  const { rows, cols, blocked, islandsMode, twoColour } = boardConfig;
-  return fixedPiecesClash(new Board(rows, cols, blocked, islandsMode, twoColour), pieces);
-}
-
-function fixedPiecesClash(board, pieces) {
-  const fixed = pieces.filter(p => p.fixedPos !== null);
-  return fixed.some((a, i) => fixed.slice(i + 1).some(b =>
-    board.threatens(a.kind, a.colour, ...a.fixedPos, b.kind, b.colour, ...b.fixedPos)));
-}
-
 export function solve(boardConfig, pieces) {
-  const { rows, cols, blocked, islandsMode, twoColour, presetSquares = [] } = boardConfig;
-  const board = new Board(rows, cols, blocked, islandsMode, twoColour);
+  const { rows, cols, blocked, twoColour, presetSquares = [] } = boardConfig;
+  const board = new Board(rows, cols, blocked, twoColour);
 
   // The search below only tests the pieces it places, never fixed against fixed.
   if (fixedPiecesClash(board, pieces)) return null;
 
+  if (!twoColour) return search(board, pieces, presetSquares, false);
+
+  // Most boards that can be solved at all can be solved without shields, and
+  // ruling them out prunes far more, so try that first. Fixed pieces already
+  // in line with each other can't be solved that way.
+  const fixed = pieces.filter(p => p.fixedPos !== null).map(atFixedPos);
+  const needsShield = anyInLine(board, fixed);
+  return (needsShield ? null : search(board, pieces, presetSquares, false))
+      ?? search(board, pieces, presetSquares, true);
+}
+
+function search(board, pieces, presetSquares, allowShields) {
   const fixedIdx = [], freeIdx = [];
   for (let i = 0; i < pieces.length; i++)
     (pieces[i].fixedPos !== null ? fixedIdx : freeIdx).push(i);
@@ -158,8 +192,7 @@ export function solve(boardConfig, pieces) {
   const fixedSquareKeys = new Set(fixedIdx.map(i => coordKey(...pieces[i].fixedPos)));
 
   const hasPresets = presetSquares.length > 0;
-  // Exclude squares already occupied by fixed pieces — usedKeys only tracks free pieces,
-  // so the base-case check and filledPresets counter must only cover unfilled presets.
+  // Presets already covered by a fixed piece are done, so only the rest count.
   const presetKeySet = hasPresets
     ? new Set(presetSquares.map(([r,c]) => coordKey(r,c)).filter(k => !fixedSquareKeys.has(k)))
     : null;
@@ -177,24 +210,23 @@ export function solve(boardConfig, pieces) {
 
   let filledPresets = 0;
 
-  const placedR = new Int8Array(pieces.length).fill(-1);
-  const placedC = new Int8Array(pieces.length).fill(-1);
+  // Every piece on the board so far, fixed ones first, and their squares.
+  const placed = fixedIdx.map(i => atFixedPos(pieces[i]));
+  const occupied = new Set(fixedSquareKeys);
+  const positions = new Array(pieces.length);
   // available[] index chosen at each depth — drives the symmetry-breaking rule
   const availIdxAt = new Int16Array(freeIdx.length);
-  const usedKeys = new Set();
   let solution = null;
 
-  function ok(pieceIdx, r, c) {
-    const p = pieces[pieceIdx];
-    for (const fi of fixedIdx) {
-      const fp = pieces[fi], [fr,fc] = fp.fixedPos;
-      if (board.threatens(p.kind,p.colour,r,c,fp.kind,fp.colour,fr,fc)) return false;
-    }
-    for (const pi of freeIdx) {
-      if (placedR[pi]===-1) continue;
-      const pp = pieces[pi];
-      if (board.threatens(p.kind,p.colour,r,c,pp.kind,pp.colour,placedR[pi],placedC[pi])) return false;
-    }
+  // Pieces still to be placed, per colour
+  const left = countColours(freeIdx.map(i => pieces[i]));
+
+  // Whether the piece just placed (the last in `placed`) can stay.
+  function ok() {
+    if (allowShields) return !board.cannotShield(placed, occupied, left);
+    const last = placed[placed.length - 1];
+    for (let i = 0; i < placed.length - 1; i++)
+      if (board.inLine(last, placed[i])) return false;
     return true;
   }
 
@@ -203,11 +235,11 @@ export function solve(boardConfig, pieces) {
     if (hasPresets && (presetCount - filledPresets) > (freeIdx.length - depth)) return;
     if (depth === freeIdx.length) {
       if (hasPresets) {
-        for (const k of presetKeySet) if (!usedKeys.has(k)) return;
+        for (const k of presetKeySet) if (!occupied.has(k)) return;
       }
       const result = {};
       for (const fi of fixedIdx) result[fi] = pieces[fi].fixedPos;
-      for (const pi of freeIdx)  result[pi] = [placedR[pi], placedC[pi]];
+      for (const pi of freeIdx)  result[pi] = positions[pi];
       solution = result;
       return;
     }
@@ -225,15 +257,19 @@ export function solve(boardConfig, pieces) {
     for (let ai = startIdx; ai < available.length; ai++) {
       const [r, c] = available[ai];
       const k = coordKey(r,c);
-      if (usedKeys.has(k) || !ok(pieceIdx,r,c)) continue;
-      const isPreset = hasPresets && presetKeySet.has(k);
-      placedR[pieceIdx]=r; placedC[pieceIdx]=c; usedKeys.add(k);
-      availIdxAt[depth] = ai;
-      if (isPreset) filledPresets++;
-      backtrack(depth+1);
-      if (solution) return;
-      placedR[pieceIdx]=-1; placedC[pieceIdx]=-1; usedKeys.delete(k);
-      if (isPreset) filledPresets--;
+      if (occupied.has(k)) continue;
+      const { kind, colour } = pieces[pieceIdx];
+      placed.push({ kind, colour, r, c }); occupied.add(k); left[colour]--;
+      if (ok()) {
+        const isPreset = hasPresets && presetKeySet.has(k);
+        positions[pieceIdx] = [r, c];
+        availIdxAt[depth] = ai;
+        if (isPreset) filledPresets++;
+        backtrack(depth+1);
+        if (solution) return;
+        if (isPreset) filledPresets--;
+      }
+      placed.pop(); occupied.delete(k); left[colour]++;
     }
   }
 

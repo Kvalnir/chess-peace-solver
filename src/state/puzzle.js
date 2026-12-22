@@ -232,8 +232,7 @@ export function toSolverInput({ cells, staged, boardRows, boardCols, mode }) {
   return {
     boardConfig: {
       rows: boardRows, cols: boardCols, blocked,
-      islandsMode: mode === "Islands",
-      twoColour:   mode === "Two-Colour",
+      twoColour: mode === "Two-Colour",
       // Markers only count in Presets mode
       presetSquares: mode === "Presets" ? presetSquares : [],
     },

@@ -61,8 +61,8 @@ A mobile-first Progressive Web App (PWA) for solving [Chess Peace](https://chess
 |---|---|
 | **Classic** | One of each piece type — tray auto-fills with all six |
 | **Multiples** | Multiple copies of the same piece — add as many as needed |
-| **Two-Colour** | White and black share the board; only opposite colours threaten each other. Leaving this mode removes the black pieces (undo brings them back) |
-| **Islands** | Blocked squares divide the board; pieces only threaten within their island |
+| **Two-Colour** | White and black share the board; only opposite colours threaten each other, and a piece of either colour blocks the line behind it. Leaving this mode removes the black pieces (undo brings them back) |
+| **Islands** | Blocked squares divide the board. The gap stops sliding pieces, but knights can jump it, and squares touching at a corner are still adjacent |
 | **Presets** | Mark the squares (○) that must hold a piece — tray auto-fills with all six |
 
 ### Staging tray
@@ -179,9 +179,9 @@ The engine is a direct JavaScript port of the original Python notebook:
 - **Backtracking search** with early constraint pruning
 - **Heuristic ordering** — heavier pieces placed first (Q → R → B → K → N → P) to fail fast
 - **Symmetry breaking** — identical pieces (same kind and colour) are forced into increasing board order, pruning the redundant permutations of *k* copies down to one — a large speedup in Multiples mode
-- **Precomputed ray cache** — all sliding-piece attack lines built once at board initialisation, so the search never re-walks the board
-- **Island BFS** — flood-fill assigns each accessible square an island ID; threats are filtered to same-island pairs in Islands mode
-- **Two-colour exemption** — same-colour pieces skip the threat check entirely
+- **Precomputed lines** — for every pair of squares joined by an open straight or diagonal line, the squares in between are listed once at board initialisation, so the search never re-walks the board
+- **Rules checked against the game** — the tests solve puzzles shown on [chesspeace.app](https://chesspeace.app/), each of which has exactly one solution. Islands mode needs no rule of its own: the ordinary attack rules already handle the gap
+- **Two-Colour shields** — same-colour pieces never threaten each other, but they can stand in the way of an attack. The solver first looks for an arrangement that needs no such shield, then searches with shields allowed
 - **Preset square constraint** — in Presets mode, pieces may be placed on any accessible square, but every marked square must be occupied in the final solution; preset squares are tried first and branches are pruned early when remaining empty presets exceed pieces left to place
 
 ---

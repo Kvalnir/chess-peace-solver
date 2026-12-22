@@ -14,7 +14,7 @@ const MODE_HINTS = {
   Classic:       "One of each piece. The tray starts with all six.",
   Multiples:     "Some pieces repeat. Set how many in the tray.",
   "Two-Colour":  "Only opposite colours threaten each other.",
-  Islands:       "Block squares to form islands. Threats can't cross.",
+  Islands:       "Block squares to form islands. Knights can cross.",
   Presets:       "Mark the squares (○) that must hold a piece.",
 };
 
