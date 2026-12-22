@@ -1,13 +1,14 @@
 # Dependabot keeps dependencies current and surfaces security fixes as PRs.
 # package-lock.json pins every package to an exact version, so a fix released
 # after the lockfile was written won't arrive on its own. Dependabot opens a
-# PR to bump it, and CI (.github/workflows/ci.yml) audits and builds that PR
+# PR to bump it, and CI (.github/workflows/ci.yml) audits, tests and builds that PR
 # so you can "merge when green".
 version: 2
 updates:
   # npm packages: package.json and package-lock.json.
   # Monthly to keep PR noise down on a personal project; CI's weekly npm audit
-  # still catches a fresh advisory between these runs and turns the check red.
+  # still catches a fresh advisory between these runs. It fails the check for a
+  # package that ships to visitors and only warns for a build tool.
   - package-ecosystem: npm
     directory: /
     schedule:

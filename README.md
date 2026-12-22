@@ -9,7 +9,7 @@ A mobile-first Progressive Web App (PWA) for solving [Chess Peace](https://chess
 ## Features
 
 - **All five puzzle modes** — Classic, Multiples, Two-Colour, Islands, Presets
-- **Board-first layout** — the controls are packed into four compact rows so the board takes everything left over; on a phone it ends up limited by the width of the screen rather than by the chrome around it
+- **Board-first layout** — the controls are packed into four compact rows (five while placing pieces) so the board takes everything left over; on a phone it ends up limited by the width of the screen rather than by the chrome around it
 - **Fits any window** — the whole UI sizes to the viewport without scrolling, and rebalances on resize or orientation change. Only a screen too small for the minimum cell size scrolls
 - **Side-by-side in landscape** — in a window wider than it is tall, the controls move beside the board so it can use the full height
 - **Light & dark themes** — follows your OS appearance by default; tap the header icon to cycle 🌙 Dark → ☀️ Light → 🖥️ System. Your choice is remembered, and the PWA status-bar colour matches the active theme
@@ -53,17 +53,28 @@ A mobile-first Progressive Web App (PWA) for solving [Chess Peace](https://chess
 
 **Piece picker:** The row of piece buttons appears while the **Place** tool is active — it only affects what that tool puts down. The selected piece is tinted the colour it will have on the board. In Two-Colour mode a White/Black toggle (hollow/filled square) appears beside it.
 
-**Undo / redo:** The ↶ and ↷ buttons at the end of the tool row step through your edits — board squares, tray changes, board size, mode switches and Reset. A drag-painted run of squares undoes as one step. On a keyboard: `Ctrl`/`Cmd` + `Z` to undo, `Ctrl` + `Shift` + `Z` or `Ctrl` + `Y` to redo. History holds the last 50 edits.
+**Undo / redo:** The ↶ and ↷ buttons at the end of the tool row step through your edits — board squares, tray changes, board size, mode switches and Reset. A drag-painted run of squares undoes as one step. On a keyboard: `Ctrl`/`Cmd` + `Z` to undo, `Ctrl`/`Cmd` + `Shift` + `Z` or `Ctrl`/`Cmd` + `Y` to redo. History holds the last 50 edits.
 
 ### Puzzle modes
 
 | Mode | Description |
 |---|---|
 | **Classic** | One of each piece type — tray auto-fills with all six |
-| **Multiples** | Multiple copies of the same piece — add as many as needed |
-| **Two-Colour** | White and black share the board; only opposite colours threaten each other, and a piece of either colour blocks the line behind it. Leaving this mode removes the black pieces (undo brings them back) |
-| **Islands** | Blocked squares divide the board. The gap stops sliding pieces, but knights can jump it, and squares touching at a corner are still adjacent |
+| **Multiples** | Some pieces appear more than once — set how many of each in the tray |
+| **Two-Colour** | White and black share the board, and only opposite colours threaten each other — the tray gets a row for each. Leaving this mode removes the black pieces (undo brings them back) |
+| **Islands** | Blocked squares split the board into separate regions — tray auto-fills with all six |
 | **Presets** | Mark the squares (○) that must hold a piece — tray auto-fills with all six |
+
+### Rules the solver follows
+
+No piece may be able to capture another. Pieces attack as they do in chess:
+
+- **Rooks, bishops and queens** stop at a blocked square, and at the first piece in their way. This matters in Two-Colour mode: with a white rook, a white knight and a black pawn in a row, the knight shields the pawn from the rook.
+- **Knights** jump over blocked squares and pieces.
+- **Kings and pawns** reach adjacent squares, including ones that only touch at a corner. White pawns attack up the board and black pawns attack down.
+- **Islands** follow the same rules, so pieces *can* threaten each other across a gap: a knight by jumping it, others where two islands touch at a corner.
+
+These were checked against [chesspeace.app](https://chesspeace.app/) in December 2026. The site describes Islands as "Pieces only threaten others on their island", but its web game's rules, its screenshots and its puzzles all allow threats across the gap. "Islands 6×6 Hard #1", for example, has the single solution the site promises only when they do.
 
 ### Staging tray
 
@@ -73,6 +84,7 @@ The tray holds pieces for the solver to auto-place.
 - **`−` mode** — tap a piece icon to remove one copy
 - **🗑 Clear** — empties the tray in one tap, leaving the board and tools untouched
 - In Classic / Islands / Presets modes, the tray starts with one of each piece and stays in sync with fixed pieces placed on the board
+- Pieces you add to the board beyond what the tray holds are allowed, but they don't go into the tray when removed
 - Amber count = White pieces queued · Violet count = Black pieces queued *(Two-Colour mode)*
 
 ### Reset
@@ -85,7 +97,7 @@ Clears the board, refills the staging tray (or empties it in Multiples and Two-C
 
 | Colour | Meaning |
 |---|---|
-| 🟡 Amber | White piece / White player — whether placed by you or by the solver |
+| 🟡 Amber | White piece / White player — whether placed by you or by the solver · also notices such as "Solve cancelled." |
 | 🟣 Violet | Black piece / Black player — whether placed by you or by the solver |
 | 🩵 Teal | Preset markers (○) and accessible-region outlines · also the selected tab, tool and size, and the Solve button |
 | 🟢 Green / 🔴 Red | Solution found / no solution, and Cancel |
@@ -105,7 +117,7 @@ chess-peace-solver/
 │   └── generate-icons.html        # Open in browser to generate PNG icons
 ├── src/
 │   ├── solver/
-│   │   ├── engine.js              # Core backtracking solver (ported from Python)
+│   │   ├── engine.js              # Attack rules + backtracking solver
 │   │   └── worker.js              # WebWorker wrapper
 │   ├── state/
 │   │   └── puzzle.js              # Board, tray & undo history rules (pure reducer)
@@ -143,7 +155,7 @@ chess-peace-solver/
 
 ## Local Development
 
-Requires [Node.js](https://nodejs.org/) 20.19 or newer (Vite 8's minimum; CI builds on Node 24).
+Requires [Node.js](https://nodejs.org/) 20.19 or newer, or 22.12 or newer on version 22 (Vite 8's minimum; CI builds on Node 24).
 
 ```bash
 npm ci           # install the exact versions recorded in package-lock.json
@@ -168,21 +180,22 @@ To update the live app:
 
 `package-lock.json` pins every package to an exact version, and both workflows install from it with `npm ci`, so the live site ships exactly the versions that were checked. The CI workflow (`.github/workflows/ci.yml`) audits the dependencies, runs the tests and does a test build on every pull request, before every deploy, and again every Monday. A known vulnerability in a package that ships to visitors fails the check; one in a build tool only shows a warning, because Dependabot already opens a PR for it. Dependabot opens monthly PRs to bump dependencies; CI checks each one, so merge them when green.
 
-If you edit `package.json` by hand, run `npm install` once to update `package-lock.json`, and commit both files together.
+If you edit `package.json` by hand, run `npx npm@11 install` once to update `package-lock.json`, and commit both files together. npm 10 and older drop the `libc` entries from the lockfile, which tell Linux which build of a package to install.
 
 ---
 
 ## Solver Algorithm
 
-The engine is a direct JavaScript port of the original Python notebook:
+The engine began as a JavaScript port of a Python notebook. Its attack rules have since been corrected to match the game (see [Rules the solver follows](#rules-the-solver-follows)).
 
 - **Backtracking search** with early constraint pruning
 - **Heuristic ordering** — heavier pieces placed first (Q → R → B → K → N → P) to fail fast
 - **Symmetry breaking** — identical pieces (same kind and colour) are forced into increasing board order, pruning the redundant permutations of *k* copies down to one — a large speedup in Multiples mode
 - **Precomputed lines** — for every pair of squares joined by an open straight or diagonal line, the squares in between are listed once at board initialisation, so the search never re-walks the board
-- **Rules checked against the game** — the tests solve puzzles shown on [chesspeace.app](https://chesspeace.app/), each of which has exactly one solution. Islands mode needs no rule of its own: the ordinary attack rules already handle the gap
-- **Two-Colour shields** — same-colour pieces never threaten each other, but they can stand in the way of an attack. The solver first looks for an arrangement that needs no such shield, then searches with shields allowed
+- **Two-Colour shields** — same-colour pieces never threaten each other, but they can stand in the way of an attack. The solver first looks for an arrangement that needs no such shield, then searches with shields allowed. An ordinary six-piece puzzle solves in milliseconds; a very crowded Two-Colour board, such as 12 pieces on 4×4, can take several seconds
 - **Preset square constraint** — in Presets mode, pieces may be placed on any accessible square, but every marked square must be occupied in the final solution; preset squares are tried first and branches are pruned early when remaining empty presets exceed pieces left to place
+
+The tests in `test/` solve six puzzles shown on chesspeace.app, compare the solver with a separate brute-force search on random boards, and check the tray, drag and undo rules.
 
 ---
 

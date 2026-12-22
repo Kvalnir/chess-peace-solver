@@ -165,7 +165,7 @@ function isValid(cfg, pieces, solution) {
   if (taken.size !== pos.length || pos.some(p => blocked.has(String(p)))) return false;
   if (pieces.some((p, i) => p.fixedPos && String(p.fixedPos) !== String(pos[i]))) return false;
   if (cfg.presetSquares.some(p => !taken.has(String(p)))) return false;
-  const inTheWay = blocked.union(taken);
+  const inTheWay = new Set([...blocked, ...taken]);
   return !pieces.some((p, i) => pieces.some((q, j) =>
     i !== j && !(cfg.twoColour && p.colour === q.colour) && attacks(p, pos[i], pos[j], inTheWay)));
 }
