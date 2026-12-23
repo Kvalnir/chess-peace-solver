@@ -60,6 +60,14 @@ test("two fixed pieces in line aren't solved until something shields them", () =
   assert.equal(found === null, bruteForce(cfg, pieces) === null);
 });
 
+test("more pieces than open squares is rejected without searching", () => {
+  // Same-colour pieces never clash here, so a search would try every order.
+  const cfg = config({ rows: 4, cols: 4, twoColour: true });
+  const pieces = [..."QQRRBBNNPPPPPPPPP"].map(k => at(k));
+  assert.equal(solve(cfg, pieces), null);
+  assert.ok(solve(cfg, pieces.slice(1)));
+});
+
 test("knights jump the gap between islands, and corners still touch", () => {
   const only = (...open) => config({ rows: 4, cols: 4,
     blocked: allSquares(4, 4).filter(s => !open.some(o => String(o) === String(s))) });

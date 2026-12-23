@@ -101,28 +101,40 @@ export class Board {
         || this.attackPath(b.kind, b.colour, b.r, b.c, a.r, a.c) !== null;
   }
 
-  // Two-Colour mode, where a piece in between can help. An open line of attack
-  // can still be shut by a shield, but only one of the attacker's own colour:
-  // any other piece there would be attacked itself. `left` counts the pieces
-  // still to be placed, per colour. True when they can't shut every line. Lines
-  // that share a square might share a shield, so those count once.
-  cannotShield(placed, occupied, left) {
-    const needed = { W: 0, B: 0 };
-    const counted = { W: new Set(), B: new Set() };
-    for (const from of placed) {
-      for (const to of placed) {
-        if (from.colour === to.colour) continue;
+  // Two-Colour mode, where a piece in between can help. Returns the lines of
+  // attack left open once `piece` joins `others`, given the `lines` open before
+  // it, or null if it attacks or is attacked from a square where nothing fits
+  // in between.
+  openLines(lines, piece, others, occupied) {
+    const here = coordKey(piece.r, piece.c);
+    const open = lines.filter(({ path }) => !path.includes(here));
+    for (const other of others) {
+      if (other.colour === piece.colour) continue;
+      for (const [from, to] of [[piece, other], [other, piece]]) {
         const path = this.attackPath(from.kind, from.colour, from.r, from.c, to.r, to.c);
         if (path === null || path.some(k => occupied.has(k))) continue;
-        if (path.length === 0) return true;
-        const seen = counted[from.colour];
-        if (path.some(k => seen.has(k))) continue;
-        for (const k of path) seen.add(k);
-        if (++needed[from.colour] > left[from.colour]) return true;
+        if (path.length === 0) return null;
+        open.push({ colour: from.colour, path });
       }
     }
-    return false;
+    return open;
   }
+}
+
+// An open line can still be shut by a shield, but only one of the attacker's
+// own colour: any other piece there would be attacked itself. `left` counts the
+// pieces still to be placed, per colour. False when they can't shut every line.
+// Lines that share a square might share a shield, so those count once.
+function canShield(lines, left) {
+  const needed = { W: 0, B: 0 };
+  const counted = { W: [], B: [] };
+  for (const { colour, path } of lines) {
+    const seen = counted[colour];
+    if (path.some(k => seen.includes(k))) continue;
+    seen.push(...path);
+    if (++needed[colour] > left[colour]) return false;
+  }
+  return true;
 }
 
 const atFixedPos = (p) => ({ kind: p.kind, colour: p.colour, r: p.fixedPos[0], c: p.fixedPos[1] });
@@ -136,14 +148,19 @@ const countColours = (pieces) => {
 const anyInLine = (board, placed) =>
   placed.some((a, i) => placed.slice(i + 1).some(b => board.inLine(a, b)));
 
+// The open lines between pieces already on the board, or null as above.
+function linesBetween(board, placed, occupied) {
+  let lines = [];
+  for (let i = 0; i < placed.length && lines; i++)
+    lines = board.openLines(lines, placed[i], placed.slice(0, i), occupied);
+  return lines;
+}
+
 function fixedPiecesClash(board, pieces) {
   const fixed = pieces.filter(p => p.fixedPos !== null).map(atFixedPos);
   if (!board.twoColour) return anyInLine(board, fixed);
-  return board.cannotShield(
-    fixed,
-    new Set(fixed.map(p => coordKey(p.r, p.c))),
-    countColours(pieces.filter(p => p.fixedPos === null))
-  );
+  const lines = linesBetween(board, fixed, new Set(fixed.map(p => coordKey(p.r, p.c))));
+  return !lines || !canShield(lines, countColours(pieces.filter(p => p.fixedPos === null)));
 }
 
 // True when pieces already fixed on the board attack each other and nothing
@@ -161,6 +178,8 @@ export function hasFixedConflict({ rows, cols, blocked, twoColour }, pieces) {
 export function solve(boardConfig, pieces) {
   const { rows, cols, blocked, twoColour, presetSquares = [] } = boardConfig;
   const board = new Board(rows, cols, blocked, twoColour);
+
+  if (pieces.length > board.accessible.length) return null;
 
   // The search below only tests the pieces it places, never fixed against fixed.
   if (fixedPiecesClash(board, pieces)) return null;
@@ -221,22 +240,21 @@ function search(board, pieces, presetSquares, allowShields) {
   // Pieces still to be placed, per colour
   const left = countColours(freeIdx.map(i => pieces[i]));
 
-  // Whether the piece just placed (the last in `placed`) can stay.
-  function ok() {
-    if (allowShields) return !board.cannotShield(placed, occupied, left);
-    const last = placed[placed.length - 1];
-    for (let i = 0; i < placed.length - 1; i++)
-      if (board.inLine(last, placed[i])) return false;
-    return true;
+  // Lines of attack still open at each depth, when shields are allowed.
+  const linesAt = [allowShields ? linesBetween(board, placed, occupied) : null];
+
+  // Whether `piece`, about to join the ones in `placed`, can stay.
+  function ok(piece, depth) {
+    if (!allowShields) return !placed.some(other => board.inLine(piece, other));
+    const lines = board.openLines(linesAt[depth], piece, placed, occupied);
+    linesAt[depth + 1] = lines;
+    return lines !== null && canShield(lines, left);
   }
 
   function backtrack(depth) {
     if (solution) return;
     if (hasPresets && (presetCount - filledPresets) > (freeIdx.length - depth)) return;
     if (depth === freeIdx.length) {
-      if (hasPresets) {
-        for (const k of presetKeySet) if (!occupied.has(k)) return;
-      }
       const result = {};
       for (const fi of fixedIdx) result[fi] = pieces[fi].fixedPos;
       for (const pi of freeIdx)  result[pi] = positions[pi];
@@ -259,8 +277,10 @@ function search(board, pieces, presetSquares, allowShields) {
       const k = coordKey(r,c);
       if (occupied.has(k)) continue;
       const { kind, colour } = pieces[pieceIdx];
-      placed.push({ kind, colour, r, c }); occupied.add(k); left[colour]--;
-      if (ok()) {
+      const piece = { kind, colour, r, c };
+      left[colour]--;
+      if (ok(piece, depth)) {
+        placed.push(piece); occupied.add(k);
         const isPreset = hasPresets && presetKeySet.has(k);
         positions[pieceIdx] = [r, c];
         availIdxAt[depth] = ai;
@@ -268,8 +288,9 @@ function search(board, pieces, presetSquares, allowShields) {
         backtrack(depth+1);
         if (solution) return;
         if (isPreset) filledPresets--;
+        placed.pop(); occupied.delete(k);
       }
-      placed.pop(); occupied.delete(k); left[colour]++;
+      left[colour]++;
     }
   }
 
