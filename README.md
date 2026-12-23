@@ -10,7 +10,7 @@ A mobile-first Progressive Web App (PWA) for solving [Chess Peace](https://chess
 
 - **All five puzzle modes** — Classic, Multiples, Two-Colour, Islands, Presets
 - **Board-first layout** — the controls are packed into four compact rows (five while placing pieces) so the board takes everything left over; on a phone it ends up limited by the width of the screen rather than by the chrome around it
-- **Fits any window** — the whole UI sizes to the viewport without scrolling, and rebalances on resize or orientation change. Only a screen too small for the minimum cell size scrolls
+- **Fits any window** — the whole UI sizes to the viewport without scrolling, and rebalances on resize or orientation change. Only a window too small for the minimum cell size, or too short for the controls, scrolls
 - **Side-by-side in landscape** — in a window wider than it is tall, the controls move beside the board so it can use the full height
 - **Light & dark themes** — follows your OS appearance by default; tap the header icon to cycle 🌙 Dark → ☀️ Light → 🖥️ System. Your choice is remembered, and the PWA status-bar colour matches the active theme
 - **Tap-to-place & drag-paint** — touch-optimised board interaction
@@ -63,7 +63,7 @@ A mobile-first Progressive Web App (PWA) for solving [Chess Peace](https://chess
 | **Multiples** | Some pieces appear more than once — set how many of each in the tray |
 | **Two-Colour** | White and black share the board, and only opposite colours threaten each other — the tray gets a row for each. Leaving this mode removes the black pieces (undo brings them back) |
 | **Islands** | Blocked squares split the board into separate regions — tray auto-fills with all six |
-| **Presets** | Mark the squares (○) that must hold a piece — tray auto-fills with all six |
+| **Presets** | Mark the squares (○) that must hold a piece — tray auto-fills with all six. Leaving this mode removes the markers (undo brings them back) |
 
 ### Rules the solver follows
 
@@ -192,7 +192,7 @@ The engine began as a JavaScript port of a Python notebook. Its attack rules hav
 - **Heuristic ordering** — heavier pieces placed first (Q → R → B → K → N → P) to fail fast
 - **Symmetry breaking** — identical pieces (same kind and colour) are forced into increasing board order, pruning the redundant permutations of *k* copies down to one — a large speedup in Multiples mode
 - **Precomputed lines** — for every pair of squares joined by an open straight or diagonal line, the squares in between are listed once at board initialisation, so the search never re-walks the board
-- **Two-Colour shields** — same-colour pieces never threaten each other, but they can stand in the way of an attack. The solver first looks for an arrangement that needs no such shield, then searches with shields allowed. An ordinary six-piece puzzle solves in milliseconds; a very crowded Two-Colour board, such as 12 pieces on 4×4, can take several seconds
+- **Two-Colour shields** — same-colour pieces never threaten each other, but they can stand in the way of an attack. The solver first looks for an arrangement that needs no such shield, then searches with shields allowed. An ordinary six-piece puzzle solves in milliseconds; a very crowded Two-Colour board, such as 12 pieces on 4×4, can take several seconds. More pieces than open squares is rejected at once
 - **Preset square constraint** — in Presets mode, pieces may be placed on any accessible square, but every marked square must be occupied in the final solution; preset squares are tried first and branches are pruned early when remaining empty presets exceed pieces left to place
 
 The tests in `test/` solve six puzzles shown on chesspeace.app, compare the solver with a separate brute-force search on random boards, and check the tray, drag and undo rules.

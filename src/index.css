@@ -418,8 +418,7 @@ body {
 
 /* States */
 .board-cell.blocked {
-  background: var(--sq-blocked) !important;
-  cursor: pointer;
+  background: var(--sq-blocked);
 }
 
 /* Fill the 2px grid gap between adjacent blocked cells so a connected
@@ -550,7 +549,7 @@ body {
   color: var(--teal);
   border-color: var(--teal-border);
 }
-.chip:active:not(:disabled) { transform: scale(0.94); }
+.chip:active { transform: scale(0.94); }
 
 /* Undo / redo — the far end of the tool row, fenced off by a rule so they
    don't read as two more tools. */
@@ -630,7 +629,7 @@ body {
   justify-content: center;
   transition: all 0.15s;
   user-select: none;
-  position: relative;
+  position: relative; /* keeps the selected button's glow above the tray */
 }
 /* The selected glyph takes the colour it will have on the board */
 .piece-btn.active {
@@ -899,9 +898,6 @@ body {
 
 /* ── Preset squares (Presets mode) ──────────────────────────── */
 /* Shows a teal circle indicator — matches the ChessPeace game visual */
-.board-cell.preset {
-  position: relative;
-}
 .board-cell.preset::before {
   content: '';
   position: absolute;
@@ -915,11 +911,6 @@ body {
 
 /* Preset tool button gets a subtle teal tint to distinguish it */
 .tool-btn.preset-tool {
-  color: var(--teal);
-}
-.tool-btn.preset-tool.active {
-  border-color: var(--teal);
-  background: var(--teal-dim);
   color: var(--teal);
 }
 
@@ -971,18 +962,18 @@ body {
    The deck moves next to the board so the board can use the window's full
    height. This only pays off when the window is wider than it is tall: the
    board is square, so in a portrait window the deck's column is width the
-   board can't spare, and the height it frees up goes unused. Both branches
-   below are therefore gated on landscape — the first covers desktops and
-   tablets, the second short landscape phones. */
-@media (min-width: 860px) and (orientation: landscape),
-       (orientation: landscape) and (max-height: 620px) and (min-width: 640px) {
+   board can't spare, and the height it frees up goes unused. Below 540px
+   there isn't room for both. */
+@media (min-width: 540px) and (orientation: landscape) {
   .app {
     max-width: 1400px;
     display: grid;
     /* The deck takes a share of the width rather than a fixed slab, so a
        narrow landscape phone doesn't hand it a third of the screen. */
     grid-template-columns: minmax(0, 1fr) clamp(320px, 30%, 400px);
-    grid-template-rows: auto auto minmax(0, 1fr);
+    /* 1fr never goes below the deck's own height, so a very short window
+       scrolls instead of the deck spilling over the mode strip. */
+    grid-template-rows: auto auto 1fr;
     grid-template-areas:
       "header header"
       "strip  strip"
@@ -1004,7 +995,7 @@ body {
 }
 
 /* Tablets and desktops use larger text, so the deck column needs more room */
-@media (min-width: 860px) and (min-height: 700px) and (orientation: landscape) {
+@media (min-width: 640px) and (min-height: 700px) and (orientation: landscape) {
   .app { grid-template-columns: minmax(0, 1fr) 400px; }
 }
 
@@ -1016,7 +1007,7 @@ body {
   .mode-tab    { min-height: 28px; padding-block: 2px; }
   .setup-strip { padding: 5px var(--edge) 4px; }
   .status-line { margin-top: 3px; }
-  .stage       { padding: 8px var(--edge); }
+  .stage       { padding-block: 8px; }
   :root {
     --h-chip: 32px; --h-tool: 34px; --h-piece: 38px; --h-tray: 32px; --h-act: 38px;
     --deck-gap: 6px;
@@ -1030,7 +1021,7 @@ body {
   .mode-tab    { min-height: 28px; padding-block: 2px; }
   .setup-strip { padding: 5px var(--edge) 4px; }
   .status-line { margin-top: 3px; }
-  .stage       { padding: 8px var(--edge); }
+  .stage       { padding-block: 8px; }
   :root {
     --h-chip: 32px; --h-tool: 34px; --h-piece: 40px; --h-tray: 32px; --h-act: 42px;
     --deck-gap: 6px;
@@ -1063,7 +1054,7 @@ body {
     background: var(--teal-dim);
   }
   .mode-tab:not(.active):hover,
-  .chip:not(.active):not(:disabled):hover,
+  .chip:not(.active):hover,
   .tool-btn:not(.active):hover,
   .mod-btn:not(.active):not(.tray-clear-btn):hover,
   .colour-btn:not(.active):hover {

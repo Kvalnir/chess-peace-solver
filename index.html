@@ -14,9 +14,9 @@
     />
 
     <!-- ── Standard PWA ─────────────────────────────────────────────── -->
+    <!-- vite-plugin-pwa adds the manifest link when it builds. -->
     <!-- Single status-bar colour, kept in sync by the script below + App.jsx. -->
     <meta name="theme-color" content="#080c10" />
-    <link rel="manifest" href="/chess-peace-solver/manifest.webmanifest" />
 
     <!-- Apply the saved theme (and matching status-bar colour) before first
          paint to avoid a flash. No choice / "system" follows the OS via the
@@ -46,12 +46,12 @@
     <meta name="apple-mobile-web-app-title" content="Peace Solver" />
     <link
       rel="apple-touch-icon"
-      href="/chess-peace-solver/icons/apple-touch-icon.png"
+      href="/icons/apple-touch-icon.png"
     />
 
     <!-- ── Misc ─────────────────────────────────────────────────────── -->
     <meta name="format-detection" content="telephone=no" />
-    <link rel="icon" type="image/svg+xml" href="/chess-peace-solver/icons/icon.svg" />
+    <link rel="icon" type="image/svg+xml" href="/icons/icon.svg" />
 
     <title>Chess Peace Solver</title>
   </head>

@@ -250,7 +250,7 @@ export default function App() {
   return (
     <div className="app">
       <header className="app-header">
-        <h1>{PIECE_SYMBOLS.BP} Chess Peace</h1>
+        <h1><span aria-hidden="true">{PIECE_SYMBOLS.BP}</span> Chess Peace</h1>
         <span className="tagline">Solver</span>
         <button
           className="theme-toggle"

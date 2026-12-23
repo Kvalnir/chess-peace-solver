@@ -5,6 +5,9 @@ const ARROWS = {
   ArrowUp: [-1, 0], ArrowDown: [1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1],
 };
 
+// How far apart, in pixels, a drag is sampled. Half the smallest square.
+const DRAG_STEP = 12;
+
 const pieceName = ({ kind, colour }) =>
   `${colour === "B" ? "black" : "white"} ${PIECE_NAMES[kind].toLowerCase()}`;
 
@@ -59,20 +62,31 @@ export default function Board({
     if (!action) return;
     // Every square of a drag carries the same stroke id, so it undoes as one.
     const stroke = ++strokeRef.current;
-    paintRef.current = { action, stroke, visited: new Set([`${r},${c}`]) };
+    paintRef.current = {
+      action, stroke, visited: new Set([`${r},${c}`]), x: e.clientX, y: e.clientY,
+    };
     onCellAction(r, c, action, stroke, false);
   }, [getCellAt, getAction, onCellAction]);
 
   const handlePointerMove = useCallback((e) => {
-    if (!paintRef.current || !e.isPrimary) return;
-    const cell = getCellAt(e.clientX, e.clientY);
-    if (!cell) return;
-    const { r, c } = cell;
-    const { action, stroke, visited } = paintRef.current;
-    const key = `${r},${c}`;
-    if (visited.has(key)) return;
-    visited.add(key);
-    onCellAction(r, c, action, stroke, true);
+    const drag = paintRef.current;
+    if (!drag || !e.isPrimary) return;
+    // A quick drag jumps several squares between events, so check every square
+    // on the way from the last point, not just the one it landed on.
+    const { action, stroke, visited, x, y } = drag;
+    const dx = e.clientX - x, dy = e.clientY - y;
+    const steps = Math.max(1, Math.ceil(Math.hypot(dx, dy) / DRAG_STEP));
+    drag.x = e.clientX;
+    drag.y = e.clientY;
+    for (let i = 1; i <= steps; i++) {
+      const cell = getCellAt(x + dx * i / steps, y + dy * i / steps);
+      if (!cell) continue;
+      const { r, c } = cell;
+      const key = `${r},${c}`;
+      if (visited.has(key)) continue;
+      visited.add(key);
+      onCellAction(r, c, action, stroke, true);
+    }
   }, [getCellAt, onCellAction]);
 
   const handlePointerUp = useCallback((e) => {

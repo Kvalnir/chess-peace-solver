@@ -16,7 +16,6 @@ export default defineConfig({
 
     VitePWA({
       registerType: "autoUpdate",
-      includeAssets: ["icons/*.png", "icons/icon.svg"],
 
       manifest: {
         name: "Chess Peace Solver",
@@ -45,27 +44,17 @@ export default defineConfig({
       },
 
       workbox: {
-        globPatterns: ["**/*.{js,css,html,png,ico,svg,woff2}"],
-        // Prevent the service worker from intercepting cross-origin requests
-        navigateFallback: `/${REPO_NAME}/index.html`,
-        navigateFallbackDenylist: [/^\/api/],
+        // Everything the app needs offline. The PNG icons are left out: only
+        // installing uses them, and they'd double the first visit's download.
+        globPatterns: ["**/*.{js,css,html,svg,woff2}"],
       },
+      includeManifestIcons: false,
     }),
   ],
 
   build: {
     outDir: "dist",
     sourcemap: false,
-    rollupOptions: {
-      output: {
-        // Split solver into its own chunk for faster initial paint.
-        // Function form (not the object form) for compatibility with
-        // Vite 8's Rolldown bundler, which only accepts a function here.
-        manualChunks(id) {
-          if (id.includes("/src/solver/engine.js")) return "solver";
-        },
-      },
-    },
   },
 
   worker: {

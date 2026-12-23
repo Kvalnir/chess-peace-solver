@@ -1,6 +1,6 @@
 /**
  * ModeSelector
- * Tab strip for choosing the active game mode, plus a single status line
+ * Button strip for choosing the active game mode, plus a single status line
  * underneath. The status line does double duty: it shows the mode hint
  * normally, and the solve result when there is one. Sharing one fixed line
  * keeps the result from pushing the board around when it appears.
@@ -10,14 +10,13 @@ export default function ModeSelector({ modes, active, hint, result, onChange }) 
     <div className="setup-strip">
       <div
         className="mode-tabs"
-        role="tablist"
+        role="group"
         aria-label="Game mode"
       >
         {modes.map((mode) => (
           <button
             key={mode}
-            role="tab"
-            aria-selected={active === mode}
+            aria-pressed={active === mode}
             className={`mode-tab${active === mode ? " active" : ""}`}
             onClick={() => onChange(mode)}
           >

@@ -64,6 +64,13 @@ test("black pieces leave with Two-Colour mode, and undo brings them back", () =>
   assert.equal(run(classic, { type: "undo" }).puzzle, two.puzzle);
 });
 
+test("a refilled tray isn't owed more pieces than it lent out", () => {
+  // The queen at 0,1 is an extra; the one at 0,2 came from the tray.
+  const s = start(tap(0, 0, "place"), tap(0, 1, "place"), tap(0, 0, "remove"), tap(0, 2, "place"),
+    { type: "clearTray" }, mode("Islands"), tap(0, 1, "remove"), tap(0, 2, "remove"));
+  assert.equal(tray(s), FULL);
+});
+
 // ── Dragging ────────────────────────────────────────────────────
 test("dragging Block leaves blocked squares blocked", () => {
   const s = start(tap(0, 1, "block"), ...drag("block", [[0, 0], [0, 1], [0, 2]]));
@@ -91,6 +98,13 @@ test("a covered marker returns when its piece or block is removed", () => {
   for (const [cover, uncover] of [["block", "unblock"], ["place", "remove"], ["block", "erase"]])
     assert.equal(cell(run(marked, tap(1, 1, cover), tap(1, 1, uncover)), "1,1"), "preset", uncover);
   assert.equal(cell(run(marked, tap(1, 1, "erase")), "1,1"), "empty");
+});
+
+test("markers leave with Presets mode, and undo brings them back", () => {
+  const marked = start(mode("Presets"), tap(0, 0, "preset"), tap(1, 1, "preset"), tap(1, 1, "block"));
+  const classic = run(marked, mode("Classic"));
+  assert.deepEqual(classic.puzzle.cells, { "1,1": { type: "blocked" } });
+  assert.equal(run(classic, { type: "undo" }).puzzle, marked.puzzle);
 });
 
 // ── History ─────────────────────────────────────────────────────

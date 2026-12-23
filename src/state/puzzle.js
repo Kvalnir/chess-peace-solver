@@ -136,8 +136,17 @@ function changeMode(p, mode) {
         cells = setCell(cells, key, uncovered(cell));
   }
 
+  // Preset markers likewise only mean something in Presets mode. That covers
+  // the ones hidden under a piece or block too.
+  if (p.mode === "Presets") {
+    for (const [key, { hadPreset, ...cell }] of Object.entries(cells))
+      if (hadPreset || cell.type === "preset")
+        cells = setCell(cells, key, hadPreset ? cell : null);
+  }
+
   // Entering a one-of-each mode: an empty tray is refilled, then pieces
-  // already on the board are taken out of it so none is counted twice.
+  // already on the board are taken out of it so none is counted twice. A
+  // refilled tray starts over, so which pieces came out of it does as well.
   if (isAutoTray(mode)) {
     const refill = staged.length === 0;
     if (refill) staged = defaultStaged();
@@ -145,9 +154,9 @@ function changeMode(p, mode) {
       for (const [key, cell] of Object.entries(cells)) {
         if (cell.type !== "fixed" || (cell.fromTray && !refill)) continue;
         const idx = staged.findIndex(sameKind(cell));
-        if (idx === -1) continue;
-        staged = without(staged, idx);
-        if (!cell.fromTray) cells = setCell(cells, key, { ...cell, fromTray: true });
+        const fromTray = idx !== -1;
+        if (fromTray) staged = without(staged, idx);
+        if (fromTray !== Boolean(cell.fromTray)) cells = setCell(cells, key, { ...cell, fromTray });
       }
     }
   }
@@ -233,8 +242,7 @@ export function toSolverInput({ cells, staged, boardRows, boardCols, mode }) {
     boardConfig: {
       rows: boardRows, cols: boardCols, blocked,
       twoColour: mode === "Two-Colour",
-      // Markers only count in Presets mode
-      presetSquares: mode === "Presets" ? presetSquares : [],
+      presetSquares,
     },
     pieces,
   };
