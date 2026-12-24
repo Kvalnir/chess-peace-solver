@@ -19,8 +19,8 @@ export default defineConfig({
 
       manifest: {
         name: "Chess Peace Solver",
-        // Home-screen labels are cut off after about 12 characters.
-        short_name: "Peace Solver",
+        // The full name on purpose, though a phone may shorten it under the icon.
+        short_name: "Chess Peace Solver",
         description:
           "Place every chess piece so that none can capture another.",
         theme_color: "#12304a",
