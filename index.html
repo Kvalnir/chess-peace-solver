@@ -16,7 +16,7 @@
     <!-- ── Standard PWA ─────────────────────────────────────────────── -->
     <!-- vite-plugin-pwa adds the manifest link when it builds. -->
     <!-- Single status-bar colour, kept in sync by the script below + App.jsx. -->
-    <meta name="theme-color" content="#080c10" />
+    <meta name="theme-color" content="#12304a" />
 
     <!-- Apply the saved theme (and matching status-bar colour) before first
          paint to avoid a flash. No choice / "system" follows the OS via the
@@ -32,7 +32,7 @@
             (t === "system" &&
               window.matchMedia("(prefers-color-scheme: dark)").matches);
           var m = document.querySelector('meta[name="theme-color"]');
-          if (m) m.setAttribute("content", dark ? "#080c10" : "#e8ebef");
+          if (m) m.setAttribute("content", dark ? "#12304a" : "#8fc3cf");
         } catch (e) {}
       })();
     </script>

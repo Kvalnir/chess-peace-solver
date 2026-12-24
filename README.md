@@ -1,4 +1,4 @@
-# ♟ Chess Peace Solver
+# Chess Peace Solver
 
 A mobile-first Progressive Web App (PWA) for solving [Chess Peace](https://chesspeace.app/) puzzles — place every chess piece so that none can capture another.
 
@@ -8,21 +8,23 @@ A mobile-first Progressive Web App (PWA) for solving [Chess Peace](https://chess
 
 ## Features
 
+- **The board is an island** — blocked squares are water, raked in rings around the coast like the gravel in a Japanese dry garden. It is also a reminder of the rules: rooks, bishops and queens stop at the shore, and knights jump the gap
+- **Hand-drawn pieces and icons** — the same on every device, and sharp at any size
 - **All five puzzle modes** — Classic, Multiples, Two-Colour, Islands, Presets
 - **Board-first layout** — the controls are packed into four compact rows (five while placing pieces) so the board takes everything left over; on a phone it ends up limited by the width of the screen rather than by the chrome around it
 - **Fits any window** — the whole UI sizes to the viewport without scrolling, and rebalances on resize or orientation change. Only a window too small for the minimum cell size, or too short for the controls, scrolls
 - **Side-by-side in landscape** — in a window wider than it is tall, the controls move beside the board so it can use the full height
-- **Light & dark themes** — follows your OS appearance by default; tap the header icon to cycle 🌙 Dark → ☀️ Light → 🖥️ System. Your choice is remembered, and the PWA status-bar colour matches the active theme
+- **Day & night themes** — follows your OS appearance by default; tap the header icon to cycle Dark (moon) → Light (sun) → System (half disc). Your choice is remembered, and the PWA status-bar colour matches the active theme
 - **Tap-to-place & drag-paint** — touch-optimised board interaction
 - **Keyboard & screen reader support** — `Tab` to the board, move with the arrow keys, and press `Enter` or `Space` to use the active tool. Each square announces what is on it
 - **Undo & redo** — steps back through board edits, tray changes, board size, mode switches and Reset; a whole drag-painted run is a single step
-- **Region outlines** — blocked squares render as one solid mass, and accessible squares get a teal boundary line wherever they meet a blocked square, so each playable island reads clearly at a glance
+- **One coastline per island** — each group of open squares has its own inked coast, and islands that only touch at a corner stay visibly separate. A dot in every blocked square keeps them countable
 - **Non-square boards** — 4 to 6 columns and rows. Choosing the columns sets the rows to match, so set the rows second
 - **Smart staging tray** — auto-populated with one of each piece in Classic/Islands/Presets modes; placing a piece takes it out of the tray, and removing it puts it back
-- **Preset squares** — mark positions with a circle (○) in Presets mode; every marked square must be occupied in the solution, but pieces may be placed anywhere on the board
+- **Preset squares** — mark positions with a stone in Presets mode; every marked square must be occupied in the solution, but pieces may be placed anywhere on the board
 - **WebWorker solver** — runs off the main thread so the UI never freezes; the Solve button doubles as **Cancel** while a search is running, and any board edit mid-solve discards the stale search automatically
-- **Solve time display** — the result and compute time appear on the line under the mode tabs, sharing it with the mode hint so nothing on the page moves when a solve finishes. If pieces you placed already attack each other, it says so
-- **Animated reveal** — solution pieces pop onto the board one by one (honours your OS reduced-motion setting)
+- **Solve time display** — the result and compute time share one space with the mode hint, so nothing on the page moves when a solve finishes. If pieces you placed already attack each other, it says so
+- **Animated reveal** — solution pieces land on the board one by one, each sending out a ring in the sand (honours your OS reduced-motion setting)
 - **Offline capable** — works without an internet connection after the first visit, fonts included
 - **iOS PWA** — install via Safari → Share → Add to Home Screen
 
@@ -38,22 +40,22 @@ A mobile-first Progressive Web App (PWA) for solving [Chess Peace](https://chess
 4. **Switch to Preset tool** *(Presets mode only)* — mark squares where pieces must go
 5. **Switch to Place tool** — fix any pieces at known positions
 6. **Check the staging tray** — adjust counts if needed
-7. **Tap Solve** — solution pieces appear on the board (amber for White, violet for Black); tap again mid-search to cancel
+7. **Tap Solve** — the solver's pieces land on the board, standing in raked sand; the ones you placed have a red seal. Tap again mid-search to cancel
 
 ### Board tools
 
 | Tool | Action |
 |---|---|
-| **✦ Place** | Tap empty square to place selected piece · Tap piece again to remove |
-| **█ Block** | Tap to mark a square inaccessible · Tap again to unblock |
-| **○ Preset** | *(Presets mode only)* Tap to mark a position that must contain a piece · Tap again to unmark · Placing a piece or block on a marker hides it; removing the piece or block brings it back |
-| **✕ Erase** | Tap anything to remove it · A marker hidden underneath comes back; tap again to remove that too |
+| **Place** | Tap empty square to place selected piece · Tap piece again to remove |
+| **Block** | Tap to mark a square inaccessible · Tap again to unblock |
+| **Preset** | *(Presets mode only)* Tap to mark a position that must contain a piece · Tap again to unmark · A piece you place on a marker stands on its stone; a block hides it until the block is removed |
+| **Erase** | Tap anything to remove it · A marker hidden underneath comes back; tap again to remove that too |
 
 **Drag-paint:** Hold and drag across squares to apply the same action to multiple squares at once. The first square decides the action, so a drag that starts by blocking only blocks. In Classic, Islands and Presets modes, dragging with Place stops when the tray has no more of that piece.
 
-**Piece picker:** The row of piece buttons appears while the **Place** tool is active — it only affects what that tool puts down. The selected piece is tinted the colour it will have on the board. In Two-Colour mode a White/Black toggle (hollow/filled square) appears beside it.
+**Piece picker:** The row of piece buttons appears while the **Place** tool is active — it only affects what that tool puts down. In Two-Colour mode a White/Black toggle appears beside it.
 
-**Undo / redo:** The ↶ and ↷ buttons at the end of the tool row step through your edits — board squares, tray changes, board size, mode switches and Reset. A drag-painted run of squares undoes as one step. On a keyboard: `Ctrl`/`Cmd` + `Z` to undo, `Ctrl`/`Cmd` + `Shift` + `Z` or `Ctrl`/`Cmd` + `Y` to redo. History holds the last 50 edits.
+**Undo / redo:** The curved arrows at the end of the tool row step through your edits — board squares, tray changes, board size, mode switches and Reset. A drag-painted run of squares undoes as one step. On a keyboard: `Ctrl`/`Cmd` + `Z` to undo, `Ctrl`/`Cmd` + `Shift` + `Z` or `Ctrl`/`Cmd` + `Y` to redo. History holds the last 50 edits.
 
 ### Puzzle modes
 
@@ -63,7 +65,7 @@ A mobile-first Progressive Web App (PWA) for solving [Chess Peace](https://chess
 | **Multiples** | Some pieces appear more than once — set how many of each in the tray |
 | **Two-Colour** | White and black share the board, and only opposite colours threaten each other — the tray gets a row for each. Leaving this mode removes the black pieces (undo brings them back) |
 | **Islands** | Blocked squares split the board into separate regions — tray auto-fills with all six |
-| **Presets** | Mark the squares (○) that must hold a piece — tray auto-fills with all six. Leaving this mode removes the markers (undo brings them back) |
+| **Presets** | Mark the squares that must hold a piece — tray auto-fills with all six. Leaving this mode removes the markers (undo brings them back) |
 
 ### Rules the solver follows
 
@@ -82,10 +84,10 @@ The tray holds pieces for the solver to auto-place.
 
 - **`+` mode** — tap a piece icon to queue one copy
 - **`−` mode** — tap a piece icon to remove one copy
-- **🗑 Clear** — empties the tray in one tap, leaving the board and tools untouched
+- **Bin** — empties the tray in one tap, leaving the board and tools untouched
 - In Classic / Islands / Presets modes, the tray starts with one of each piece and stays in sync with fixed pieces placed on the board
 - Pieces you add to the board beyond what the tray holds are allowed, but they don't go into the tray when removed
-- Amber count = White pieces queued · Violet count = Black pieces queued *(Two-Colour mode)*
+- A faded piece means none of that kind is queued. In Two-Colour mode each side has its own shelf
 
 ### Reset
 
@@ -93,14 +95,18 @@ Clears the board, refills the staging tray (or empties it in Multiples and Two-C
 
 ---
 
-## Colour System
+## Reading the Board
 
-| Colour | Meaning |
+| What you see | What it means |
 |---|---|
-| 🟡 Amber | White piece / White player — whether placed by you or by the solver · also notices such as "Solve cancelled." |
-| 🟣 Violet | Black piece / Black player — whether placed by you or by the solver |
-| 🩵 Teal | Preset markers (○) and accessible-region outlines · also the selected tab, tool and size, and the Solve button |
-| 🟢 Green / 🔴 Red | Solution found / no solution, and Cancel |
+| Sand | A square a piece can stand on |
+| Water with a dot | A blocked square |
+| Grey stone | A preset: this square must hold a piece |
+| Piece in raked sand rings | The solver placed it |
+| Piece with a red seal | You placed it |
+| Solid dark tile (pale at night) | The selected mode, size or tool · also a message that needs attention, such as "No valid arrangement exists." |
+
+Red is kept for the Solve button, the seal and the logo. The colours are the `light-dark(day, night)` tokens at the top of `src/index.css`.
 
 ---
 
@@ -113,23 +119,30 @@ chess-peace-solver/
 │   ├── workflows/ci.yml           # Audit, tests + build check (also weekly)
 │   └── dependabot.yml             # Monthly dependency-update PRs
 ├── public/
-│   ├── icons/                     # PWA icons (192px, 512px, apple-touch)
-│   └── generate-icons.html        # Open in browser to generate PNG icons
+│   ├── icons/                     # PWA icons, browser-tab icon and page logo
+│   └── generate-icons.html        # The master icon drawing; open in a browser to export it
 ├── src/
 │   ├── solver/
 │   │   ├── engine.js              # Attack rules + backtracking solver
 │   │   └── worker.js              # WebWorker wrapper
 │   ├── state/
 │   │   └── puzzle.js              # Board, tray & undo history rules (pure reducer)
+│   ├── art/
+│   │   ├── coast.js               # Coastlines and shore as SVG paths (pure functions)
+│   │   ├── Sea.jsx                # The page behind everything: raked water + mainland
+│   │   ├── BoardArt.jsx           # The island, stones and pieces under the squares
+│   │   ├── Pieces.jsx             # The piece set
+│   │   └── Icon.jsx               # Interface icons
 │   ├── components/
 │   │   ├── Board.jsx              # Interactive grid: drag-paint + keyboard
 │   │   ├── Controls.jsx           # Board size, tools, piece picker, undo/redo
 │   │   ├── StagingTray.jsx        # Piece queue for the solver
-│   │   └── ModeSelector.jsx       # Mode tabs + shared hint/result status line
+│   │   ├── ModeTabs.jsx           # Game mode buttons
+│   │   └── StatusLine.jsx         # Mode hint, or the result of a solve
 │   ├── App.jsx                    # Root component, solver lifecycle & theme
 │   ├── main.jsx                   # React entry point + fonts
-│   └── index.css                  # Layout, light + dark themes (light-dark() tokens)
-├── test/                          # Solver and puzzle-state tests (npm test)
+│   └── index.css                  # Layout, day + night themes (light-dark() tokens)
+├── test/                          # Solver, puzzle-state and coastline tests (npm test)
 ├── index.html                     # iOS PWA meta tags
 ├── vite.config.js                 # Vite + PWA plugin config
 ├── package.json
@@ -145,11 +158,11 @@ chess-peace-solver/
 | Framework | React 19 |
 | Bundler | Vite 8 |
 | PWA | vite-plugin-pwa (Workbox) |
-| Styling | Plain CSS custom properties |
-| Fonts | Crimson Pro (title), Source Sans 3 (labels), JetBrains Mono (numbers) — self-hosted via Fontsource |
+| Styling | Plain CSS custom properties, inline SVG artwork |
+| Fonts | Zen Antique (title), Zen Kaku Gothic New (everything else) — self-hosted via Fontsource |
 | Solver | Pure JS backtracking, runs in a WebWorker |
 | Hosting | GitHub Pages (free) |
-| Bundle size | ~80 KB gzipped (~75 KB of it the React/app chunk), plus ~70 KB of fonts |
+| Bundle size | ~85 KB gzipped (~78 KB of it the React/app chunk), plus ~45 KB of fonts |
 
 ---
 
@@ -160,7 +173,7 @@ Requires [Node.js](https://nodejs.org/) 20.19 or newer, or 22.12 or newer on ver
 ```bash
 npm ci           # install the exact versions recorded in package-lock.json
 npm run dev      # start the Vite dev server with hot reload
-npm test         # run the solver and puzzle-state tests
+npm test         # run the tests
 npm run build    # produce the production bundle in dist/
 npm run preview  # serve the built bundle locally to verify it
 ```
@@ -195,7 +208,7 @@ The engine began as a JavaScript port of a Python notebook. Its attack rules hav
 - **Two-Colour shields** — same-colour pieces never threaten each other, but they can stand in the way of an attack. The solver first looks for an arrangement that needs no such shield, then searches with shields allowed. An ordinary six-piece puzzle solves in milliseconds; a very crowded Two-Colour board, such as 12 pieces on 4×4, can take several seconds. More pieces than open squares is rejected at once
 - **Preset square constraint** — in Presets mode, pieces may be placed on any accessible square, but every marked square must be occupied in the final solution; preset squares are tried first and branches are pruned early when remaining empty presets exceed pieces left to place
 
-The tests in `test/` solve six puzzles shown on chesspeace.app, compare the solver with a separate brute-force search on random boards, and check the tray, drag and undo rules.
+The tests in `test/` solve six puzzles shown on chesspeace.app, compare the solver with a separate brute-force search on random boards, check the tray, drag and undo rules, and check that the drawn coasts enclose exactly the open squares.
 
 ---
 

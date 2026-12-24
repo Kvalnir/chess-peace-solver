@@ -23,8 +23,8 @@ export default defineConfig({
         short_name: "Peace Solver",
         description:
           "Place every chess piece so that none can capture another.",
-        theme_color: "#080c10",
-        background_color: "#080c10",
+        theme_color: "#12304a",
+        background_color: "#12304a",
         display: "standalone",
         scope: `/${REPO_NAME}/`,
         start_url: `/${REPO_NAME}/`,
@@ -38,7 +38,13 @@ export default defineConfig({
             src: `/${REPO_NAME}/icons/icon-512.png`,
             sizes: "512x512",
             type: "image/png",
-            purpose: "any",
+          },
+          {
+            // Full square, for Android to cut its own shape from
+            src: `/${REPO_NAME}/icons/icon-maskable-512.png`,
+            sizes: "512x512",
+            type: "image/png",
+            purpose: "maskable",
           },
         ],
       },
@@ -47,6 +53,8 @@ export default defineConfig({
         // Everything the app needs offline. The PNG icons are left out: only
         // installing uses them, and they'd double the first visit's download.
         globPatterns: ["**/*.{js,css,html,svg,woff2}"],
+        // A tool for whoever changes the icons, not part of the app
+        globIgnores: ["generate-icons.html"],
       },
       includeManifestIcons: false,
     }),

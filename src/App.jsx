@@ -1,10 +1,13 @@
 import { useState, useCallback, useEffect, useMemo, useReducer, useRef } from "react";
-import { PIECE_SYMBOLS } from "./solver/engine.js";
 import { reducer, initialState, toSolverInput } from "./state/puzzle.js";
 import Board from "./components/Board.jsx";
 import Controls from "./components/Controls.jsx";
 import StagingTray from "./components/StagingTray.jsx";
-import ModeSelector from "./components/ModeSelector.jsx";
+import ModeTabs from "./components/ModeTabs.jsx";
+import StatusLine from "./components/StatusLine.jsx";
+import Icon from "./art/Icon.jsx";
+import Sea from "./art/Sea.jsx";
+import { PieceSprite } from "./art/Pieces.jsx";
 
 const MODES = ["Classic", "Multiples", "Two-Colour", "Islands", "Presets"];
 
@@ -15,7 +18,7 @@ const MODE_HINTS = {
   Multiples:     "Some pieces repeat. Set how many in the tray.",
   "Two-Colour":  "Only opposite colours threaten each other.",
   Islands:       "Block squares to form islands. Knights can cross.",
-  Presets:       "Mark the squares (○) that must hold a piece.",
+  Presets:       "Mark the squares that must hold a piece.",
 };
 
 const SIZES = [4, 5, 6];
@@ -23,9 +26,9 @@ const SIZES = [4, 5, 6];
 // ── Theme switcher ──────────────────────────────────────────────
 // Cycle order shown on the header button: dark → light → system → dark.
 const THEME_NEXT  = { dark: "light", light: "system", system: "dark" };
-const THEME_ICON  = { dark: "🌙", light: "☀️", system: "🖥️" };
 const THEME_LABEL = { dark: "Dark", light: "Light", system: "System" };
-const THEME_BG    = { dark: "#080c10", light: "#e8ebef" };
+// The colour of the sea in each theme, as --sea in index.css
+const THEME_BG    = { dark: "#12304a", light: "#8fc3cf" };
 
 const getStoredTheme = () => {
   try {
@@ -93,7 +96,7 @@ export default function App() {
       if (data.error)
         finishJob({ kind: "warning", text: `Solver error: ${data.error}` });
       else if (data.solution)
-        finishJob({ kind: "success", text: "Solution found ✓", time, solution: data.solution });
+        finishJob({ kind: "success", text: "At peace", time, solution: data.solution });
       else if (data.fixedConflict)
         finishJob({ kind: "failure", text: "Pieces on the board attack each other.", time });
       else
@@ -232,94 +235,103 @@ export default function App() {
     getWorker().postMessage({ boardConfig, pieces, requestId: id });
   }, [puzzle, cancelJob, getWorker]);
 
-  // ── Solution display map ──────────────────────────────────────
-  // `order` staggers the reveal animation per piece.
+  // ── What the board shows ──────────────────────────────────────
+  const blocked = useMemo(
+    () => new Set(Object.keys(cells).filter((key) => cells[key].type === "blocked")),
+    [cells]
+  );
+
+  // The pieces the solver placed; `order` staggers their arrival. The ones
+  // you placed are in the solution too, but they are on the board already.
   const solutionMap = useMemo(() => {
     const map = {};
     if (!shown?.solution) return map;
     let order = 0;
     for (const [idx, pos] of Object.entries(shown.solution)) {
-      const { kind, colour } = shown.pieces[Number(idx)];
-      map[`${pos[0]},${pos[1]}`] = { kind, colour, order: order++ };
+      const { kind, colour, fixedPos } = shown.pieces[Number(idx)];
+      if (!fixedPos) map[`${pos[0]},${pos[1]}`] = { kind, colour, order: order++ };
     }
     return map;
   }, [shown]);
 
-  const showBlackRow = mode === "Two-Colour";
-
   return (
     <div className="app">
-      <header className="app-header">
-        <h1><span aria-hidden="true">{PIECE_SYMBOLS.BP}</span> Chess Peace</h1>
-        <span className="tagline">Solver</span>
-        <button
-          className="theme-toggle"
-          onClick={cycleTheme}
-          title={`Theme: ${THEME_LABEL[theme]} (tap for ${THEME_LABEL[THEME_NEXT[theme]]})`}
-          aria-label={`Theme: ${THEME_LABEL[theme]}. Tap to switch to ${THEME_LABEL[THEME_NEXT[theme]]}.`}
-        >
-          <span aria-hidden="true">{THEME_ICON[theme]}</span>
-        </button>
-      </header>
+      <PieceSprite />
+      <Sea rows={boardRows} cols={boardCols} blocked={blocked} />
 
-      <ModeSelector
-        modes={MODES}
-        active={mode}
-        hint={MODE_HINTS[mode]}
-        result={shown}
-        onChange={handleModeChange}
-      />
-
-      {/* The board takes every pixel the deck below doesn't need. */}
-      <main className="stage">
-        <div className="board-area" style={{ "--board-rows": boardRows }}>
-          <Board
-            boardRows={boardRows}
-            boardCols={boardCols}
-            cells={cells}
-            solutionMap={solutionMap}
-            activeTool={activeTool}
-            onCellAction={handleCellAction}
-          />
-        </div>
-      </main>
-
-      <div className="deck">
-        <Controls
-          activeTool={activeTool}
-          onToolChange={setChosenTool}
-          selectedKind={selectedKind}
-          selectedColour={selectedColour}
-          onKindChange={setSelectedKind}
-          onColourChange={setChosenColour}
-          mode={mode}
-          sizes={SIZES}
-          boardCols={boardCols}
-          boardRows={boardRows}
-          onColsChange={handleColsChange}
-          onRowsChange={handleRowsChange}
-          onUndo={undo}
-          onRedo={redo}
-          canUndo={past.length > 0}
-          canRedo={future.length > 0}
-        />
-
-        <StagingTray
-          stagedCounts={stagedCounts}
-          trayMode={trayMode}
-          onTrayModeChange={setTrayMode}
-          onPieceClick={handleTrayClick}
-          onClear={handleClearStaged}
-          showBlackRow={showBlackRow}
-        />
-
-        <div className="deck-row action-row">
-          <button className={`btn-solve${solving ? " solving" : ""}`} onClick={handleSolve}>
-            {solving
-              ? <><span className="spinner" aria-hidden="true" />Cancel</>
-              : <>Solve Puzzle <span aria-hidden="true">{PIECE_SYMBOLS.BP}</span></>}
+      {/* These two halves sit side by side in a landscape window. In a portrait
+          one they dissolve and their parts stack in a single column, with the
+          status line above the board: see index.css. */}
+      <div className="at-sea">
+        <header className="app-header">
+          <img src={`${import.meta.env.BASE_URL}icons/icon.svg`} width="40" height="40" alt="" />
+          <h1>Chess Peace <span className="sr-only">Solver</span></h1>
+          <button
+            className="theme-toggle"
+            onClick={cycleTheme}
+            title={`Theme: ${THEME_LABEL[theme]} (tap for ${THEME_LABEL[THEME_NEXT[theme]]})`}
+            aria-label={`Theme: ${THEME_LABEL[theme]}. Tap to switch to ${THEME_LABEL[THEME_NEXT[theme]]}.`}
+          >
+            <Icon name={theme} />
           </button>
-          <button className="btn-reset" onClick={handleReset}>Reset</button>
+        </header>
+
+        <ModeTabs modes={MODES} active={mode} onChange={handleModeChange} />
+
+        {/* The board takes every pixel the deck below doesn't need. */}
+        <main className="stage">
+          <div className="board-area" style={{ "--board-rows": boardRows }}>
+            <Board
+              boardRows={boardRows}
+              boardCols={boardCols}
+              cells={cells}
+              blocked={blocked}
+              solutionMap={solutionMap}
+              activeTool={activeTool}
+              onCellAction={handleCellAction}
+            />
+          </div>
+        </main>
+      </div>
+
+      <div className="ashore">
+        <StatusLine hint={MODE_HINTS[mode]} result={shown} />
+
+        <div className="deck">
+          <Controls
+            activeTool={activeTool}
+            onToolChange={setChosenTool}
+            selectedKind={selectedKind}
+            selectedColour={selectedColour}
+            onKindChange={setSelectedKind}
+            onColourChange={setChosenColour}
+            mode={mode}
+            sizes={SIZES}
+            boardCols={boardCols}
+            boardRows={boardRows}
+            onColsChange={handleColsChange}
+            onRowsChange={handleRowsChange}
+            onUndo={undo}
+            onRedo={redo}
+            canUndo={past.length > 0}
+            canRedo={future.length > 0}
+          />
+
+          <StagingTray
+            stagedCounts={stagedCounts}
+            trayMode={trayMode}
+            onTrayModeChange={setTrayMode}
+            onPieceClick={handleTrayClick}
+            onClear={handleClearStaged}
+            colours={mode === "Two-Colour" ? ["W", "B"] : ["W"]}
+          />
+
+          <div className="action-row">
+            <button className={`btn-solve${solving ? " solving" : ""}`} onClick={handleSolve}>
+              {solving ? <><span className="spinner" aria-hidden="true" />Cancel</> : "Solve"}
+            </button>
+            <button className="btn-reset" onClick={handleReset}>Reset</button>
+          </div>
         </div>
       </div>
     </div>

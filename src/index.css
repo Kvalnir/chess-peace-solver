@@ -1,12 +1,16 @@
 /* ============================================================
    Chess Peace Solver — Global Styles
-   Themes: light + dark via light-dark() tokens (follows OS by default)
-   Fonts: Crimson Pro (title), Source Sans 3 (UI), JetBrains Mono (numbers)
 
-   Layout: header → mode strip → board (takes all leftover height) →
-   control deck. Every control below the board is a single unlabelled row
-   so the board keeps as much of the viewport as possible; in a landscape
-   window the deck moves beside the board instead.
+   The board is an island in a raked sea. Blocked squares are water, the page
+   itself is the sea, and the controls stand on the mainland. The water and
+   the land are drawn in SVG (src/art); this file gives them their colours,
+   lays out the page and styles the controls.
+
+   Themes: day + night via light-dark() tokens (follows the OS by default)
+   Fonts:  Zen Antique (title), Zen Kaku Gothic New (everything else)
+
+   Layout: header → modes → status → board (takes all leftover height) →
+   control deck. In a landscape window the deck moves beside the board.
    ============================================================ */
 
 /* ── Reset & base ──────────────────────────────────────────── */
@@ -17,74 +21,70 @@
   -webkit-tap-highlight-color: transparent;
 }
 
+button {
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: manipulation;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
 /* ── Design tokens ─────────────────────────────────────────── */
-/* Every theme colour is a light-dark(light, dark) pair. The active value is
+/* Every theme colour is a light-dark(day, night) pair. The active value is
    chosen by `color-scheme` (set on :root below) — so "follow the OS" is the
-   default and a manual choice just overrides color-scheme. Dark values are the
-   original Obsidian palette; light values are darkened/lightened complements
-   chosen for legibility on light surfaces (≥4.5:1 text contrast). */
+   default and a manual choice just overrides color-scheme. */
 :root {
-  /* Default: follow the OS. data-theme overrides force a scheme (see below). */
   color-scheme: light dark;
 
-  /* Palette                       light        dark      */
-  --bg:        light-dark(#e8ebef,    #080c10);
-  --surface:   light-dark(#f3f5f8,    #0d1117);
-  --panel:     light-dark(#ffffff,    #161b22);
-  --panel-2:   light-dark(#eef2f6,    #1c2128);
-  --border:    light-dark(#d6dce2,    #21262d);
-  --border-2:  light-dark(#c3ccd5,    #30363d);
-  --text:      light-dark(#1c2128,    #e6edf3);
-  --sub:       light-dark(#56606b,    #8b949e);
+  /* The sea                     day        night    */
+  /* --sea is repeated in index.html, App.jsx and vite.config.js, which colour
+     the browser's own bars to match. */
+  --sea:       light-dark(#8fc3cf,   #12304a);
+  --rake:      light-dark(#4f8fa8,   #2f6483);
+  --foam:      light-dark(#dff0ee,   #7fb0c0);
+  /* Behind the phone's own clock and battery, which iOS draws in white */
+  --horizon:   light-dark(#33708a,   #0a1d30);
 
-  /* Accents — light values darkened for ≥4.5:1 text / ≥3:1 large-glyph contrast */
-  --teal:      light-dark(#115e59,                  #2dd4bf);
-  --teal-dim:  light-dark(rgba(15,118,110,0.12),    rgba(45,212,191,0.15));
-  --teal-glow: light-dark(rgba(15,118,110,0.25),    rgba(45,212,191,0.35));
-  --amber:     light-dark(#8a3c0a,                  #fbbf24);
-  --amber-dim: light-dark(rgba(180,83,9,0.12),      rgba(251,191,36,0.15));
-  --violet:      light-dark(#6d28d9,                #c084fc);
-  --violet-dim:  light-dark(rgba(109,40,217,0.12),  rgba(192,132,252,0.15));
-  --violet-glow: light-dark(rgba(109,40,217,0.25),  rgba(192,132,252,0.35));
-  --red:       light-dark(#b91c1c,                  #f85149);
-  --red-dim:   light-dark(rgba(220,38,38,0.10),     rgba(248,81,73,0.15));
-  --green:     light-dark(#166534,                  #3fb950);
-  --green-dim: light-dark(rgba(21,128,61,0.10),     rgba(63,185,80,0.15));
+  /* The island */
+  --sand:      light-dark(#f6ecd0,   #c2d1d0);
+  --sand-dark: light-dark(#e3cf9c,   #94adb3);
+  --furrow:    light-dark(#d9c38c,   #9db1b4);
+  --furrow-dark: light-dark(#c6ab6d, #748f97);
+  --coast:     light-dark(#14263b,   #050d17);
+  --cliff:     light-dark(#b98f58,   #4d6672);
+  --stone:     light-dark(#a9ada6,   #6f8088);
 
-  /* Tinted borders / glows that must flip with the theme (replace inline rgba) */
-  --teal-border:   light-dark(rgba(15,118,110,0.45),  rgba(45,212,191,0.4));
-  --teal-soft:     light-dark(rgba(15,118,110,0.10),  rgba(45,212,191,0.08));
-  --amber-border:  light-dark(rgba(180,83,9,0.45),    rgba(251,191,36,0.4));
-  --amber-line:    light-dark(rgba(180,83,9,0.6),     rgba(251,191,36,0.6));
-  --amber-soft:    light-dark(rgba(180,83,9,0.18),    rgba(251,191,36,0.2));
-  --amber-glow:    light-dark(rgba(180,83,9,0.35),    rgba(251,191,36,0.5));
-  --violet-border: light-dark(rgba(109,40,217,0.45),  rgba(192,132,252,0.4));
-  --violet-line:   light-dark(rgba(109,40,217,0.6),   rgba(192,132,252,0.6));
-  --green-border:  light-dark(rgba(21,128,61,0.45),   rgba(63,185,80,0.4));
-  --red-border:    light-dark(rgba(220,38,38,0.45),   rgba(248,81,73,0.4));
-  --line:          light-dark(rgba(15,118,110,0.85),  rgba(45,212,191,0.6));
+  /* The mainland and what stands on it */
+  --ground:    light-dark(#f6ecd0,   #0a1a2a);
+  --track:     light-dark(#e9d9b0,   #152f43);
+  --shelf:     light-dark(#b98f58,   #3d5a6c);
+  /* A selected button is a solid tile. Nothing else is. */
+  --tile:      light-dark(#14263b,   #c2d1d0);
+  --tile-text: light-dark(#fbf7ec,   #0a1a2a);
 
-  /* Surfaces that are translucent / shadowed (replace inline rgba) */
-  --header-bg:     light-dark(rgba(243,245,248,0.85), rgba(8,12,16,0.85));
-  --board-shadow:  light-dark(rgba(15,23,42,0.14),    rgba(0,0,0,0.6));
-  --bg-glow:       light-dark(rgba(15,118,110,0.05),  rgba(45,212,191,0.06));
+  /* Text: every pair is at least 4.5:1 on what it sits on */
+  --text:      light-dark(#14263b,   #e4edec);
+  --sub:       light-dark(#33506a,   #a6bcc4);
+  --sub-sea:   light-dark(#1f3e56,   #a9c3cd);
 
-  /* Solve is the one solid button, so it can't be mistaken for a selected tab */
-  --solve-bg:  var(--teal);
-  --solve-fg:  light-dark(#ffffff, #06201d);
+  /* The one accent: Solve, the seal on pieces you placed, and the logo */
+  --red:       #cf3b20;
+  --red-edge:  light-dark(#7a1d0d,   #6a180a);
 
-  /* Board squares — far enough apart that the diagonals read at a glance */
-  --sq-light:  light-dark(#f7f9fb, #2b333e);
-  --sq-dark:   light-dark(#c5ced8, #141920);
-  /* Blocked squares are mid-to-dark grey in both themes */
-  --sq-blocked: light-dark(#4b525c, #59626e);
-
-  /* Typography */
-  /* Labels use a proportional face: monospace is too wide to fit five mode
-     tabs on a phone at a readable size. Numbers keep the monospace. */
-  --font-ui:    'Source Sans 3', system-ui, sans-serif;
-  --font-num:   'JetBrains Mono', ui-monospace, monospace;
-  --font-title: 'Crimson Pro', Georgia, serif;
+  --font-ui:    'Zen Kaku Gothic New', system-ui, sans-serif;
+  --font-title: 'Zen Antique', Georgia, serif;
 
   /* Safe area insets for iPhone notch + home bar */
   --sat: env(safe-area-inset-top,    0px);
@@ -92,20 +92,17 @@
   --sab: env(safe-area-inset-bottom, 0px);
   --sal: env(safe-area-inset-left,   0px);
 
-  /* Control metrics — one place to scale the whole deck per breakpoint.
-     Everything below the board is sized from these, so growing the UI on a
-     tablet is a matter of bumping four numbers. */
-  --h-chip:  44px;   /* board-size chips        */
-  --h-tool:  44px;   /* click-tool buttons      */
-  --h-piece: 44px;   /* piece-to-place buttons  */
-  --h-tray:  40px;   /* staging tray chips      */
+  /* Control metrics — one place to scale the whole deck per breakpoint. */
+  --h-mode:  40px;   /* mode tabs               */
+  --h-size:  42px;   /* board-size buttons      */
+  --h-tool:  44px;   /* tools, undo and redo    */
+  --h-piece: 46px;   /* piece-to-place buttons  */
+  --h-tray:  44px;   /* pieces in the tray      */
   --h-act:   46px;   /* Solve / Reset           */
   --deck-gap: 8px;
-  --edge:    14px;   /* shared left/right inset for every section */
-
-  /* Board cell size is computed on .board-grid from the board area's actual
-     width AND height (container query units), so the whole UI fits the window
-     with no scrolling. See .board-area / .board-grid below. */
+  --shore:   26px;   /* beach above the deck: Sea.jsx draws the shoreline in it */
+  --edge:    14px;   /* left/right inset shared by every section */
+  --max:     560px;  /* widest the content gets; the sea and land run on past it */
 }
 
 /* ── Theme switch ───────────────────────────────────────────── */
@@ -118,9 +115,10 @@
 /* ── Document ───────────────────────────────────────────────── */
 html {
   height: 100%;
-  background: var(--bg);
+  background: var(--sea);
   color: var(--text);
   font-family: var(--font-ui);
+  font-weight: 500;
   font-size: 14px;
   line-height: 1.5;
   /* Prevent elastic scroll on iOS body */
@@ -131,209 +129,199 @@ body {
   height: 100%;
   /* The whole UI is sized to fit the window — nothing scrolls. */
   overflow: hidden;
-  background: var(--bg);
-  /* Full-bleed background with subtle noise texture */
-  background-image:
-    radial-gradient(ellipse 80% 60% at 50% 0%, var(--bg-glow) 0%, transparent 70%),
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='200' height='200' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");
+  /* Only seen where the page itself doesn't reach, such as behind a browser's
+     bottom toolbar: sea above, land below. */
+  background: linear-gradient(var(--sea) 50%, var(--ground) 50%);
 }
 
 /* ── App shell ──────────────────────────────────────────────── */
 /* The viewport-height scroll container. Normally the UI fits and nothing
    scrolls; if the board bottoms out at its minimum cell size and the content
-   still doesn't fit, this scrolls vertically instead of clipping. The safe-area
-   insets live here so they're inside the 100dvh box (box-sizing: border-box). */
+   still doesn't fit, this scrolls vertically instead of clipping. */
 #root {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
   height: 100dvh;
   overflow-y: auto;
   overflow-x: hidden;
   /* Defensive: never let the browser auto-scroll this container after a
      late layout shift (e.g. web-font swap). */
   overflow-anchor: none;
-  /* NO top padding here — the top safe-area inset lives inside .app-header
-     (see below). Padding the scroller AND offsetting the sticky header by
-     --sat double-applies the inset on iOS standalone: WebKit anchors sticky
-     offsets to the scroller's content edge (inside this padding), so the
-     header rendered --sat too low and sat exactly on top of the mode
-     selector. Only happened in portrait PWA, where --sat > 0. */
-  /* Only the safe-area insets live here. The visible edge margin is each
-     section's own --edge padding, so the header and mode strip can paint
-     their backgrounds edge to edge while their text still lines up with
-     the board and the deck below. */
-  padding-bottom: calc(var(--sab) + 6px);
-  padding-left: var(--sal);
-  padding-right: var(--sar);
 }
 
 /* Installed PWA: iOS standalone under-reports both 100dvh AND the height:100%
    chain — each stops above the home-indicator band even though the layout
    viewport covers the full screen with viewport-fit=cover + black-translucent,
-   so a dead gap (and a seam where the body texture ends) appears at the bottom.
-   100vh is the one unit that resolves to the real full screen here: a standalone
-   PWA has no collapsing toolbar, so there's nothing for vh to over-report.
-   Size both the scroller and the textured body from it. Browser-tab Safari keeps
-   100dvh above, which tracks the collapsing toolbar correctly. */
+   so a dead gap appears at the bottom. 100vh is the one unit that resolves to
+   the real full screen here: a standalone PWA has no collapsing toolbar, so
+   there's nothing for vh to over-report. Browser-tab Safari keeps 100dvh above,
+   which tracks the collapsing toolbar correctly. */
 @media (display-mode: standalone) {
   body  { min-height: 100vh; }
   #root { height: 100vh; }
 }
 
+/* As wide as the window, so the sea and the land reach its edges and run under
+   the notch and home bar. The padding holds the content to --max and clear of
+   both. */
 .app {
-  width: 100%;
-  max-width: 560px;
+  --gutter: calc((100% - var(--max)) / 2);
+  position: relative;
+  /* Keeps the sea (z-index: -1) behind the content but in front of the page */
+  isolation: isolate;
   /* Fill the viewport when content fits; grow past it (→ #root scrolls) when
      everything is at its minimum and still doesn't fit. */
   min-height: 100%;
+  padding: 0 max(var(--sar), var(--gutter)) calc(var(--sab) + 10px) max(var(--sal), var(--gutter));
   display: flex;
   flex-direction: column;
-  align-items: stretch;
-  gap: 0;
 }
+
+/* A deeper band of sea under the status bar of an installed app, the way a
+   woodblock print darkens its top edge. No inset, no band. */
+.app::after {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: calc(var(--sat) * 1.25);
+  background: linear-gradient(var(--horizon) 45%, transparent);
+  z-index: -1;
+}
+
+/* The two halves only matter side by side. Stacked, their parts share one
+   column, and the status line moves up between the modes and the board. */
+.at-sea, .ashore { display: contents; }
+.app-header  { order: 1; }
+.mode-tabs   { order: 2; }
+.status-line { order: 3; }
+.stage       { order: 4; }
+.deck        { order: 5; }
 
 /* ── Header ─────────────────────────────────────────────────── */
 .app-header {
-  width: 100%;
-  /* The top safe-area inset is absorbed by the header's own padding, so the
-     blurred header extends up under the iOS status bar / Dynamic Island.
-     Never offset the header itself by --sat (sticky or relative top) — that
-     shifts it down over the mode selector in standalone mode. */
-  --header-pad-top: 6px;
-  padding: calc(var(--header-pad-top) + var(--sat)) var(--edge) 6px;
-  display: flex;
-  align-items: baseline;
-  gap: 8px;
-  border-bottom: 1px solid var(--border);
-  background: var(--header-bg);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  position: sticky;
-  top: 0;
-  z-index: 10;
-}
-
-.app-header h1 {
-  align-self: center;
-  font-family: var(--font-title);
-  font-size: 1.4rem;
-  font-weight: 600;
-  color: var(--teal);
-  letter-spacing: 0.01em;
-  line-height: 1.15;
-}
-
-.app-header .tagline {
-  align-self: center;
-  font-size: 0.79rem;
-  color: var(--sub);
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-}
-
-/* Theme cycle button — sits at the far right of the header */
-.theme-toggle {
-  margin-left: auto;
-  align-self: center;
-  width: 40px;
-  height: 40px;
-  flex-shrink: 0;
+  --logo: 38px;
+  /* The top safe-area inset lives here rather than on the scroller: padding
+     both double-applied it on an installed iPhone app. */
+  padding: calc(var(--sat) + 6px) 8px 2px var(--edge);
   display: flex;
   align-items: center;
-  justify-content: center;
-  border-radius: 8px;
-  border: 1px solid transparent;
-  background: var(--panel);
-  color: var(--text);
-  font-size: 1rem;
-  line-height: 1;
-  cursor: pointer;
-  transition: background 0.15s, border-color 0.15s, transform 0.1s;
-  user-select: none;
+  gap: 10px;
+}
+.app-header img {
+  width: var(--logo);
+  height: var(--logo);
+  flex-shrink: 0;
+}
+.app-header h1 {
+  font-family: var(--font-title);
+  font-size: calc(var(--logo) * 0.7);
+  font-weight: 400;
+  line-height: 1.1;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+}
+
+.theme-toggle {
+  margin-left: auto;
+  width: 44px;
+  height: 44px;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 12px;
+  transition: background-color 0.15s, transform 0.1s;
 }
 .theme-toggle:active { transform: scale(0.92); }
 
-/* ── Mode strip (tabs + status line) ────────────────────────── */
-.setup-strip {
-  width: 100%;
-  padding: 8px var(--edge) 7px;
-  background: var(--surface);
-  border-bottom: 1px solid var(--border);
+.icon {
+  width: 22px;
+  height: 22px;
+  flex-shrink: 0;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
+.theme-toggle .icon { width: 24px; height: 24px; }
 
+/* ── Modes ──────────────────────────────────────────────────── */
 .mode-tabs {
+  padding: 0 calc(var(--edge) - 6px);
   display: flex;
-  gap: 4px;
+  /* One line on every phone; beside a deck in a small window there may only be
+     room for two */
+  flex-wrap: wrap;
+  justify-content: space-between;
+  container-type: inline-size;
 }
-
 .mode-tab {
-  /* Sized from its own label, then stretched — equal columns would cut the
-     long names short on a narrow phone while the short ones had room over. */
-  flex: 1 1 auto;
-  min-width: 0;
-  min-height: 34px;
-  padding: 5px 4px;
-  border-radius: 6px;
-  border: 1px solid transparent;
-  background: var(--panel);
-  color: var(--sub);
-  font-family: var(--font-ui);
-  font-size: 0.86rem;
-  font-weight: 600;
-  cursor: pointer;
-  transition: background 0.15s, color 0.15s, border-color 0.15s;
+  /* Sized from its own label: equal columns would cut the long names short on
+     a narrow phone while the short ones had room over. */
+  height: var(--h-mode);
+  display: grid;
+  place-items: center;
+  /* The raked lines break around words on the water, as they do on a map */
+  background: var(--sea);
+  /* All five have to fit across a 320px phone */
+  font-size: clamp(0.8rem, 3.75cqw, 1rem);
+  font-weight: 700;
+  line-height: 1.35;
   white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  text-align: center;
-  user-select: none;
 }
-.mode-tab.active {
-  background: var(--teal-dim);
-  color: var(--teal);
-  border-color: var(--teal-border);
+.mode-tab span {
+  padding: 0.38em 0.6em;
+  border-radius: 9px;
+  transition: background-color 0.15s, color 0.15s;
 }
-.mode-tab:active { opacity: 0.7; }
+.mode-tab.active span {
+  background: var(--tile);
+  color: var(--tile-text);
+}
 
+/* ── Status ─────────────────────────────────────────────────── */
 /* One shared line for the mode hint and the solve result. Every hint is short
    enough for one line at 320px, so swapping one for the other never moves the
    board. The two-line clamp is a backstop for larger text settings. */
 .status-line {
+  min-height: 1.5em;
+  padding: 0 var(--edge);
   display: flex;
   align-items: baseline;
+  justify-content: space-between;
   gap: 8px;
-  min-height: 1.45em;
-  margin-top: 5px;
-  font-size: 0.9rem;
-  line-height: 1.45;
-  color: var(--sub);
+  color: var(--sub-sea);
 }
-.status-line .status-text {
+.status-text,
+.status-time {
+  background: var(--sea);
+  box-shadow: 0 0 3px 3px var(--sea);
+}
+.status-text {
   display: -webkit-box;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
   line-clamp: 2;
   overflow: hidden;
-  animation: hintFade 0.25s ease;
+  animation: fadeIn 0.25s ease;
 }
-.status-line.result { font-weight: 600; }
-.status-line.result.success { color: var(--green); }
-.status-line.result.failure { color: var(--red);   }
-.status-line.result.warning { color: var(--amber); }
-
-.status-time {
-  margin-left: auto;
-  flex-shrink: 0;
-  font-family: var(--font-num);
-  font-size: 0.79rem;
+.success .status-text {
+  color: var(--text);
   font-weight: 700;
 }
-
-@keyframes hintFade {
-  from { opacity: 0; }
-  to   { opacity: 1; }
+/* Anything that isn't an answer is set in a tile, so it can't be missed */
+.failure .status-text,
+.warning .status-text {
+  /* Pulled out by its own padding, so the words stay in line with the hint */
+  margin-left: -0.5em;
+  padding: 0 0.5em;
+  border-radius: 6px;
+  background: var(--tile);
+  color: var(--tile-text);
+  font-weight: 700;
+  box-shadow: none;
 }
+.status-time { flex-shrink: 0; }
+
+@keyframes fadeIn { from { opacity: 0; } }
 
 /* ── Stage (the board's slice of the viewport) ──────────────── */
 /* .stage absorbs all leftover vertical space; the deck below keeps its
@@ -343,7 +331,8 @@ body {
   /* min-height stays auto so the board's minimum (below) propagates up and
      forces a scroll rather than being shrunk away. */
   display: flex;
-  padding: 10px var(--edge);
+  /* Room for the coast, which is drawn a little outside the squares */
+  padding: 12px max(var(--edge), 16px) 14px;
 }
 
 /* Holds the board and supplies the container the grid measures itself
@@ -351,567 +340,387 @@ body {
    size — which flexbox has already determined, independent of the grid. */
 .board-area {
   flex: 1 1 0;
-  /* Floor matching the 24px minimum cell (see .board-grid --cell): rows×24px
-     + gaps + 2px border each side. Reserves room when fitting and, once hit,
-     makes the page scroll instead of shrinking the board to nothing.
-     --board-rows is set inline on this element in App.jsx. */
-  min-height: calc(var(--board-rows, 5) * 24px + (var(--board-rows, 5) - 1) * 2px + 4px);
+  /* Floor matching the 24px minimum cell (see .board-grid --cell). Reserves
+     room when fitting and, once hit, makes the page scroll instead of
+     shrinking the board to nothing. --board-rows is set inline in App.jsx. */
+  min-height: calc(var(--board-rows, 5) * 24px);
   min-width: 0;
-  width: 100%;
   container-type: size;
   display: grid;
-  /* Pinned to the bottom of the stage, not centred. The board is square, so
-     in a portrait window it can't use all the height the stage has; centring
-     split that slack into two thin bands and left the board looking adrift.
-     Bottom-aligned, the slack becomes one band under the status line and the
-     board sits against the deck, within reach of a thumb.
-     Tablets and up centre it again — see the responsive section. */
-  place-items: end center;
+  place-items: center;
 }
 
-/* ── Board grid ─────────────────────────────────────────────── */
+/* ── Board ──────────────────────────────────────────────────── */
 .board-grid {
   /* Square cell sized to the largest that fits the board area in BOTH axes.
-     100cqw/100cqh = board-area width/height; subtract (n-1)×2px gaps and the
-     2px border on each side. --board-cols/--board-rows are set in Board.jsx. */
-  --cell: max(24px, min(
-    calc((100cqw - (var(--board-cols) - 1) * 2px - 4px) / var(--board-cols)),
-    calc((100cqh - (var(--board-rows) - 1) * 2px - 4px) / var(--board-rows))
-  ));
+     100cqw/100cqh = board-area width/height. --board-cols/--board-rows are
+     set in Board.jsx. */
+  --cell: max(24px, min(100cqw / var(--board-cols), 100cqh / var(--board-rows)));
+  position: relative;
   display: grid;
-  gap: 2px;
   grid-template-columns: repeat(var(--board-cols), var(--cell));
   grid-template-rows:    repeat(var(--board-rows), var(--cell));
   touch-action: none; /* prevent scroll during drag-paint */
   user-select: none;
-  border: 2px solid var(--border-2);
-  border-radius: 6px;
-  overflow: hidden;
-  box-shadow:
-    0 0 0 1px var(--teal-soft),
-    0 8px 32px var(--board-shadow);
+  -webkit-user-select: none;
 }
 
 /* Rows exist for screen readers; the squares lay out on .board-grid itself. */
 .board-row { display: contents; }
 
-/* ── Board cell ─────────────────────────────────────────────── */
+/* The squares are only somewhere to tap and focus. What is on them is drawn
+   underneath, in .board-art. */
 .board-cell {
-  width: var(--cell);
-  height: var(--cell);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: calc(var(--cell) * 0.58);
-  line-height: 1;
-  cursor: pointer;
   position: relative;
-  transition: background-color 0.08s;
-  /* GPU layer to prevent text-rendering artifacts */
-  will-change: contents;
-  transform: translateZ(0);
-  -webkit-font-smoothing: antialiased;
+  cursor: pointer;
+}
+.board-cell:focus { outline: none; }
+/* Dark and light together, so it shows on sand, water and pieces alike */
+.board-cell:focus-visible {
+  outline: 3px solid #14263b;
+  outline-offset: -4px;
+  box-shadow: inset 0 0 0 7px #fbf7ec;
+  border-radius: 8px;
 }
 
-.board-cell.light { background: var(--sq-light); }
-.board-cell.dark  { background: var(--sq-dark);  }
+/* ============================================================
+   Artwork
+   ============================================================ */
+.sprite { position: absolute; }
 
-/* States */
-.board-cell.blocked {
-  background: var(--sq-blocked);
-}
-
-/* Fill the 2px grid gap between adjacent blocked cells so a connected
-   blocked region renders as one solid mass. Each filler covers the gap on
-   one side; top/bottom extend into the corners so junctions stay seamless. */
-.blk-fill {
-  position: absolute;
-  background: var(--sq-blocked);
-  pointer-events: none;
-  z-index: 1;
-}
-.blk-t { top:    -2px; left: -2px; right:  -2px; height: 2px; }
-.blk-b { bottom: -2px; left: -2px; right:  -2px; height: 2px; }
-.blk-l { left:   -2px; top:  0;    bottom: 0;    width:  2px; }
-.blk-r { right:  -2px; top:  0;    bottom: 0;    width:  2px; }
-
-.board-cell.fixed-piece .piece-glyph {
-  color: var(--amber);
-  filter: drop-shadow(0 0 6px var(--amber-glow));
-  animation: piecePop 0.22s cubic-bezier(0.34, 1.56, 0.64, 1);
-}
-.board-cell.fixed-piece::after {
-  content: '';
-  position: absolute;
-  inset: 2px;
-  border: 2px solid var(--amber);
-  border-radius: 4px;
-  opacity: 0.7;
-  pointer-events: none;
-}
-
-/* Solution pieces reveal one by one — --d is the per-piece stagger delay
-   set inline in Board.jsx; `backwards` keeps them hidden until their turn. */
-.board-cell.solution-piece .piece-glyph {
-  color: var(--amber);
-  filter: drop-shadow(0 0 8px var(--amber-glow));
-  animation: piecePop 0.3s cubic-bezier(0.34, 1.56, 0.64, 1) var(--d, 0ms) backwards;
-}
-.board-cell.solution-piece::after {
-  content: '';
+/* ── Sea and shore (Sea.jsx, drawn in pixels) ───────────────── */
+.sea {
   position: absolute;
   inset: 0;
-  background: var(--amber-dim);
-  border: 2px solid var(--amber-line);
-  border-radius: 0;
+  width: 100%;
+  height: 100%;
+  z-index: -1;
+  background: var(--sea);
   pointer-events: none;
-  animation: solveFlash 0.4s ease-out var(--d, 0ms) backwards;
 }
+.sea path   { stroke-linejoin: round; }
+.rake       { fill: none; stroke: var(--rake); }
+.sea-fill   { fill: none; stroke: var(--sea); }
+.shore-foam { fill: none; stroke: var(--foam); stroke-width: 9; }
+.shore      { fill: var(--ground); stroke: var(--coast); stroke-width: 3.5; }
 
-@keyframes solveFlash {
-  0%   { opacity: 0; transform: scale(0.6); }
-  60%  { opacity: 1; transform: scale(1.05); }
-  100% { opacity: 1; transform: scale(1); }
-}
-
-@keyframes piecePop {
-  0%   { opacity: 0; transform: scale(0.4); }
-  70%  { opacity: 1; transform: scale(1.12); }
-  100% { opacity: 1; transform: scale(1); }
-}
-
-/* Teal boundary lines outlining each island of accessible squares.
-   Each div is offset -1px to sit centered in the 2px grid gap, and
-   extends -1px on the perpendicular axis so adjacent cells' segments meet. */
-.bnd {
+/* ── Island (BoardArt.jsx, drawn at 100 units to a square) ──── */
+.board-art {
   position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
   pointer-events: none;
-  z-index: 2;
-  background: var(--line);
 }
-.bnd-t { top:    -1px; left: -1px; right:  -1px; height: 2px; }
-.bnd-b { bottom: -1px; left: -1px; right:  -1px; height: 2px; }
-.bnd-l { left:   -1px; top:  -1px; bottom: -1px; width:  2px; }
-.bnd-r { right:  -1px; top:  -1px; bottom: -1px; width:  2px; }
+.board-art path { stroke-linejoin: round; }
+.foam       { fill: none; stroke: var(--foam); stroke-width: 13; }
+.cliff-edge { fill: var(--coast); stroke: var(--coast); stroke-width: 5.5; }
+.cliff      { fill: var(--cliff); }
+.sand       { fill: var(--sand); }
+.sand-dark  { fill: var(--sand-dark); }
+.coast      { fill: none; stroke: var(--coast); stroke-width: 5; }
 
-/* ── Control deck ───────────────────────────────────────────── */
-/* Everything below the board. Fixed height, so the stage above gets the
-   rest. Each child is one row — no section headings, no helper captions. */
+.stone  { fill: var(--stone); stroke: var(--coast); stroke-width: 3.5; }
+.strata {
+  fill: none;
+  stroke: var(--coast);
+  stroke-width: 2.6;
+  stroke-opacity: 0.35;
+  stroke-dasharray: 26 7 60 9;
+}
+
+.raked { fill: none; stroke: var(--furrow); stroke-width: 2.8; }
+.raked.on-dark { stroke: var(--furrow-dark); }
+
+.buoy   { fill: var(--foam); }
+.shadow { fill: var(--coast); fill-opacity: 0.28; }
+.seal   { fill: var(--red); stroke: var(--coast); stroke-width: 3; }
+
+/* ── Pieces (Pieces.jsx) ────────────────────────────────────── */
+.piece-w {
+  --p-outline: #14263b; --p-line: #14263b;
+  --p-face: #fbf7ec; --p-shade: #bccbd1; --p-gleam: #ffffff;
+}
+.piece-b,
+.deck .active .piece-b {
+  --p-outline: #0b1a2b; --p-line: #a9c6d4;
+  --p-face: #244a6c; --p-shade: #132a45; --p-gleam: #7ba3bd;
+}
+/* At night the deck is as dark as the black pieces, so there they get a
+   moonlit rim. The rule above keeps it off a selected one, which stands on a
+   pale tile. */
+.deck .piece-b {
+  --p-outline: light-dark(#0b1a2b, #8fb4c6); --p-line: light-dark(#a9c6d4, #c4dbe4);
+  --p-face: light-dark(#244a6c, #2c587d); --p-shade: light-dark(#132a45, #17324f);
+  --p-gleam: light-dark(#7ba3bd, #9cc0d4);
+}
+
+.p-outline { fill: var(--p-outline); stroke: var(--p-outline); stroke-width: 6; stroke-linejoin: round; }
+.p-seam    { fill: none; stroke: var(--p-outline); stroke-width: 2.4; }
+.p-shade   { fill: var(--p-shade); }
+.p-face    { fill: var(--p-face); }
+.p-line    { fill: none; stroke: var(--p-line); stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+.p-gleam   { fill: none; stroke: var(--p-gleam); stroke-width: 3.2; stroke-linecap: round; }
+
+.piece {
+  display: block;
+  flex-shrink: 0;
+  overflow: visible;
+}
+
+/* ── Motion ─────────────────────────────────────────────────── */
+/* Pieces land one by one. --order is set in BoardArt.jsx, and the wait is
+   capped so a crowded board never feels slow. */
+.landing, .shadow, .raked ellipse, .ripple {
+  --wait: min(var(--order) * 50ms, 500ms);
+  transform-box: fill-box;
+  transform-origin: 50% 50%;
+}
+.landing {
+  transform-origin: 50% 90%;
+  animation: land 0.42s cubic-bezier(0.3, 1.5, 0.6, 1) var(--wait) backwards;
+}
+.shadow        { animation: fadeIn 0.25s ease-out calc(var(--wait) + 0.1s) backwards; }
+.raked ellipse { animation: rake 0.5s ease-out calc(var(--wait) + 0.15s) backwards; }
+.ripple {
+  fill: none;
+  stroke: var(--furrow-dark);
+  stroke-width: 4;
+  opacity: 0;
+  animation: spread 0.7s ease-out calc(var(--wait) + 0.15s) backwards;
+}
+/* A square turning to water */
+.splash {
+  fill: none;
+  stroke: var(--foam);
+  stroke-width: 4;
+  opacity: 0;
+  transform-box: fill-box;
+  transform-origin: 50% 50%;
+  animation: spread 0.5s ease-out;
+}
+
+@keyframes land   { from { opacity: 0; transform: translateY(-18px) scale(0.92); } }
+@keyframes rake   { from { opacity: 0; transform: scale(0.5); } }
+/* Both ends spelled out: the ring rests invisible, before and after */
+@keyframes spread {
+  0%   { opacity: 0; transform: scale(0.25); }
+  15%  { opacity: 1; }
+  100% { opacity: 0; transform: scale(1); }
+}
+
+/* ============================================================
+   Control deck
+   ============================================================ */
+/* Everything ashore. Fixed height, so the stage above gets the rest. Each
+   child is one row — no section headings, no helper captions. */
 .deck {
   flex: 0 0 auto;
+  padding: var(--shore) var(--edge) 0;
   display: flex;
   flex-direction: column;
   gap: var(--deck-gap);
-  padding: 0 var(--edge);
 }
 
-.deck-row {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.mini-label {
-  font-size: 0.82rem;
-  font-weight: 600;
-  color: var(--sub);
-  letter-spacing: 0.03em;
-  text-transform: uppercase;
-  flex-shrink: 0;
-}
-.mini-label.rows { margin-left: 8px; }
-
-/* Board size chips */
-.chip-group {
-  flex: 1 1 0;
-  max-width: 152px;
-  display: flex;
-  gap: 4px;
-}
-
-.chip {
+/* A group of choices sits in one shared track; the chosen one is the tile */
+.track {
   flex: 1 1 0;
   min-width: 0;
-  height: var(--h-chip);
-  border-radius: 5px;
-  border: 1px solid var(--border);
-  background: var(--panel);
-  color: var(--sub);
-  font-family: var(--font-num);
-  font-size: 0.93rem;
-  font-weight: 700;
-  cursor: pointer;
-  transition: all 0.15s;
-  user-select: none;
-}
-.chip.active {
-  background: var(--teal-dim);
-  color: var(--teal);
-  border-color: var(--teal-border);
-}
-.chip:active { transform: scale(0.94); }
-
-/* Undo / redo — the far end of the tool row, fenced off by a rule so they
-   don't read as two more tools. */
-.history-tools {
+  height: var(--h);
+  padding: 3px;
   display: flex;
-  gap: 4px;
-  flex-shrink: 0;
-  padding-left: 6px;
-  border-left: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--track);
 }
-.icon-btn {
-  width: 40px;
-  height: var(--h-tool);
-  border-radius: 8px;
-  border: 1px solid var(--border);
-  background: var(--panel);
-  color: var(--text);
-  font-family: var(--font-ui);
-  font-size: 1rem;
+.seg {
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border-radius: 9px;
+  font-weight: 700;
+  font-size: 1.07rem;
   line-height: 1;
-  cursor: pointer;
-  transition: all 0.15s;
-  user-select: none;
+  white-space: nowrap;
+  transition: background-color 0.15s, color 0.15s;
 }
-.icon-btn:active:not(:disabled) { transform: scale(0.94); }
+.seg.active {
+  background: var(--tile);
+  color: var(--tile-text);
+}
+.seg:active:not(:disabled) .icon,
+.seg:active .piece { transform: scale(0.9); }
+
+.seg:disabled,
 .icon-btn:disabled {
   opacity: 0.35;
   cursor: not-allowed;
 }
 
-/* Click tool */
-.tool-btn {
-  flex: 1 1 auto;
-  padding: 0 2px;
-  height: var(--h-tool);
-  border-radius: 8px;
-  border: 1px solid var(--border);
-  background: var(--panel);
-  color: var(--sub);
-  font-family: var(--font-ui);
-  font-size: 0.93rem;
-  font-weight: 600;
-  white-space: nowrap;
-  cursor: pointer;
-  transition: all 0.15s;
-  user-select: none;
+/* ── Board size ── */
+.size-row {
+  --h: var(--h-size);
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
 }
-.tool-btn.active {
-  border-color: var(--teal);
-  background: var(--teal-dim);
-  color: var(--teal);
-}
-.tool-btn:active { transform: scale(0.96); }
-
-/* Piece to place — only rendered while the Place tool is active */
-.piece-bar {
-  gap: 5px;
-  animation: rowIn 0.18s ease-out;
-}
-@keyframes rowIn {
-  from { opacity: 0; }
-  to   { opacity: 1; }
-}
-
-.piece-btn {
-  flex: 1;
-  height: var(--h-piece);
-  border-radius: 8px;
-  border: 1px solid var(--border);
-  background: var(--panel);
-  color: var(--text);
-  font-size: 1.5rem;
-  line-height: 1;
-  cursor: pointer;
+.size-picker {
   display: flex;
   align-items: center;
-  justify-content: center;
-  transition: all 0.15s;
-  user-select: none;
-  position: relative; /* keeps the selected button's glow above the tray */
+  gap: 8px;
 }
-/* The selected glyph takes the colour it will have on the board */
-.piece-btn.active {
-  border-color: var(--amber);
-  background: var(--amber-dim);
-  color: var(--amber);
-  box-shadow: 0 0 12px var(--amber-soft);
-}
-.piece-btn:active { transform: scale(0.93); }
+.mini-label { color: var(--sub); }
 
-/* Piece colour — Two-Colour mode only, tucked in beside the pieces */
-.colour-toggle {
+/* ── Tools, undo and redo ── */
+.tool-row {
+  --h: var(--h-tool);
   display: flex;
-  gap: 4px;
-  margin-left: 4px;
+  align-items: center;
+}
+.tools {
+  container-type: inline-size;
+  margin-right: 4px;
+}
+/* The label matters more than the picture: drop the icons when both don't fit */
+@container (max-width: 250px) { .tools .icon { display: none; } }
+@container (max-width: 380px) { .count-4 .icon { display: none; } }
+.tools .icon { width: 20px; height: 20px; }
+
+.icon-btn {
+  width: 42px;
+  height: var(--h);
   flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 12px;
+  transition: background-color 0.15s;
 }
-.colour-btn {
-  width: 30px;
-  height: var(--h-piece);
-  border-radius: 8px;
-  border: 1px solid var(--border);
-  background: var(--panel);
-  color: var(--sub);
+.icon-btn:active:not(:disabled) .icon { transform: scale(0.88); }
+
+/* ── Piece to place — only while the Place tool is active ── */
+.piece-row {
+  --h: var(--h-piece);
+  display: flex;
+  gap: 8px;
+  animation: fadeIn 0.18s ease-out;
+}
+.pieces .piece {
+  width: calc(var(--h) - 13px);
+  height: calc(var(--h) - 13px);
+}
+/* Pieces keep their own colours, so the chosen one stands on a patch of sand
+   with a line around it instead of on a dark tile */
+.pieces .seg.active {
+  background: var(--sand);
+  box-shadow: inset 0 0 0 2px var(--text);
+}
+.colours { flex: 0 0 auto; }
+.colours .seg { width: 38px; flex: none; }
+
+/* ── Staging tray ── */
+.tray {
+  --h: var(--h-tray);
   display: flex;
   align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  transition: all 0.15s;
-  user-select: none;
+  gap: 10px;
 }
-.colour-btn.active {
-  background: var(--amber-dim);
-  color: var(--amber);
-  border-color: var(--amber-border);
-}
-
-/* Hollow = White, filled = Black — the same convention as the outline and
-   solid chess glyphs. Drawn in currentColor so it tints with the button. */
-.swatch {
-  width: 12px;
-  height: 12px;
-  border: 1.5px solid currentColor;
-  border-radius: 3px;
-}
-.swatch.filled { background: currentColor; }
-
-/* ── Staging tray ────────────────────────────────────────────── */
-/* A single row of chips (two in Two-Colour mode) with the add/remove/clear
-   cluster pinned right, so both colour rows stay column-aligned. */
-.tray-card {
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  padding: 5px 6px;
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.tray-rows {
+.shelves {
   flex: 1;
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 5px;
 }
-
-.tray-row {
+.shelf {
   display: flex;
-  align-items: center;
-  gap: 4px;
+  border-bottom: 3px solid var(--shelf);
+  border-radius: 0 0 2px 2px;
 }
-
-.tray-colour-label {
-  width: 11px;
-  font-size: 0.82rem;
-  font-weight: 600;
-  color: var(--amber);
-  flex-shrink: 0;
-}
-
-.tray-piece-btn {
-  flex: 1;
+.tray-piece {
+  flex: 1 1 0;
   min-width: 0;
-  height: var(--h-tray);
-  border-radius: 6px;
-  border: 1px solid transparent;
-  background: var(--panel);
-  color: var(--text);
-  font-family: var(--font-ui);
-  font-size: 0.79rem;
-  font-weight: 600;
-  cursor: pointer;
-  transition: all 0.15s;
+  height: calc(var(--h) - 3px);
   display: flex;
-  align-items: center;
+  align-items: flex-end;
   justify-content: center;
-  gap: 3px;
-  user-select: none;
 }
-/* Normal weight: the chess glyphs have no bold, so browsers smear a fake one */
-.tray-piece-btn .tray-sym { font-size: 1.05rem; font-weight: 400; line-height: 1; }
-.tray-piece-btn .tray-cnt {
-  font-family: var(--font-num);
-  font-size: 0.79rem;
+.tray-piece .piece {
+  width: min(calc(var(--h) - 11px), 100%);
+  aspect-ratio: 1;
+  /* The foot is drawn a little above the bottom of its square */
+  margin-bottom: -2px;
+  transition: opacity 0.15s;
+}
+.tray-piece.none .piece { opacity: 0.35; }
+.tray-piece:active .piece { transform: translateY(-3px); }
+.count {
+  /* In the empty corner beside the piece's head */
+  align-self: flex-start;
+  width: 0.6em;
+  margin: 2px 0 0 -0.35em;
   font-weight: 700;
-  color: var(--sub);
+  line-height: 1.2;
 }
-.tray-piece-btn.has-pieces {
-  background: var(--amber-dim);
-  border-color: var(--amber-border);
-}
-.tray-piece-btn.has-pieces .tray-cnt { color: var(--amber); }
-.tray-piece-btn:active { transform: scale(0.94); }
+.none .count { color: var(--sub); font-weight: 500; }
 
-.tray-tools {
-  display: flex;
-  align-items: center;
-  gap: 3px;
-  flex-shrink: 0;
-  padding-left: 6px;
-  border-left: 1px solid var(--border);
-}
+.tray-tools { flex: 0 0 auto; }
+.tray-tools .seg { width: 34px; flex: none; }
+.tray-tools .icon { width: 18px; height: 18px; }
 
-.mod-btn {
-  width: 34px;
-  height: var(--h-tray);
-  border-radius: 6px;
-  border: 1px solid transparent;
-  background: var(--panel);
-  color: var(--sub);
-  font-family: var(--font-ui);
-  font-size: 1.05rem;
-  font-weight: 600;
-  cursor: pointer;
-  transition: all 0.15s;
-  user-select: none;
-}
-.mod-btn.active {
-  background: var(--teal-dim);
-  color: var(--teal);
-  border-color: var(--teal-border);
-}
-.mod-btn:active:not(:disabled) { transform: scale(0.94); }
-
-.tray-clear-btn { font-size: 0.8rem; }
-.tray-clear-btn:disabled {
-  opacity: 0.35;
-  cursor: not-allowed;
-}
-
-/* ── Action buttons ─────────────────────────────────────────── */
+/* ── Solve and Reset ── */
 .action-row {
-  gap: 8px;
+  display: flex;
+  gap: 4px;
 }
-
 .btn-solve {
+  /* The button is a block with a visible side, which goes down when pressed */
+  --side: 5px;
   flex: 1;
   height: var(--h-act);
-  border-radius: 10px;
-  border: 1px solid var(--solve-bg);
-  background: var(--solve-bg);
-  color: var(--solve-fg);
-  font-family: var(--font-ui);
-  font-size: 1.1rem;
-  font-weight: 600;
-  cursor: pointer;
+  margin-bottom: var(--side);
+  border-radius: 13px;
+  background: var(--red);
+  box-shadow: 0 var(--side) 0 var(--red-edge);
+  color: #ffffff;
+  font-size: 1.28rem;
+  font-weight: 900;
   letter-spacing: 0.02em;
-  transition: all 0.15s;
-  user-select: none;
+  transition: transform 0.08s, box-shadow 0.08s;
 }
-.btn-solve:active { transform: scale(0.97); }
-
+.btn-solve:active {
+  transform: translateY(3px);
+  box-shadow: 0 2px 0 var(--red-edge);
+}
 /* While a solve runs the button becomes Cancel */
 .btn-solve.solving {
-  border-color: var(--red-border);
-  background: var(--red-dim);
-  color: var(--red);
+  background: var(--tile);
+  box-shadow: 0 var(--side) 0 var(--shelf);
+  color: var(--tile-text);
 }
 
 .spinner {
   display: inline-block;
-  width: 12px;
-  height: 12px;
-  margin-right: 8px;
-  vertical-align: -1px;
-  border: 2px solid currentColor;
+  width: 0.8em;
+  height: 0.8em;
+  margin-right: 0.5em;
+  vertical-align: -0.05em;
+  border: 2.5px solid currentColor;
   border-top-color: transparent;
   border-radius: 50%;
   animation: spin 0.7s linear infinite;
 }
-@keyframes spin {
-  to { transform: rotate(360deg); }
-}
+@keyframes spin { to { transform: rotate(360deg); } }
 
 .btn-reset {
   height: var(--h-act);
   padding: 0 18px;
-  border-radius: 10px;
-  border: 1px solid var(--border-2);
-  background: var(--panel);
-  color: var(--sub);
-  font-family: var(--font-ui);
-  font-size: 1rem;
-  font-weight: 600;
-  cursor: pointer;
-  transition: all 0.15s;
-  user-select: none;
-  flex-shrink: 0;
-}
-.btn-reset:active { transform: scale(0.96); }
-
-/* ============================================================
-   Black piece colour system (violet) + preset squares
-   ============================================================ */
-
-/* ── Board cells — Black fixed pieces ───────────────────────── */
-.board-cell.fixed-piece.black .piece-glyph {
-  color: var(--violet);
-  filter: drop-shadow(0 0 6px var(--violet-glow));
-}
-.board-cell.fixed-piece.black::after {
-  border-color: var(--violet);
-}
-
-/* ── Board cells — Black solution pieces ────────────────────── */
-/* Solution pieces are tinted by colour: White → amber, Black → violet */
-.board-cell.solution-piece.black .piece-glyph {
-  color: var(--violet);
-  filter: drop-shadow(0 0 8px var(--violet-glow));
-}
-.board-cell.solution-piece.black::after {
-  background: var(--violet-dim);
-  border-color: var(--violet-line);
-}
-
-/* ── Piece bar — Black selected piece ───────────────────────── */
-.piece-btn.active.black {
-  border-color: var(--violet);
-  background: var(--violet-dim);
-  color: var(--violet);
-  box-shadow: 0 0 12px var(--violet-glow);
-}
-
-/* ── Colour toggle — Black active ───────────────────────────── */
-.colour-btn.active.black {
-  background: var(--violet-dim);
-  color: var(--violet);
-  border-color: var(--violet-border);
-}
-
-/* ── Staging tray — Black piece buttons ─────────────────────── */
-.tray-piece-btn.has-pieces.black {
-  background: var(--violet-dim);
-  border-color: var(--violet-border);
-}
-.tray-piece-btn.has-pieces.black .tray-cnt {
-  color: var(--violet);
-}
-
-/* ── Tray colour label — Black ──────────────────────────────── */
-.tray-colour-label.black {
-  color: var(--violet);
-}
-
-/* ── Preset squares (Presets mode) ──────────────────────────── */
-/* Shows a teal circle indicator — matches the ChessPeace game visual */
-.board-cell.preset::before {
-  content: '';
-  position: absolute;
-  width: 56%;
-  height: 56%;
-  border-radius: 50%;
-  border: 2.5px solid var(--teal);
-  opacity: 0.75;
-  pointer-events: none;
-}
-
-/* Preset tool button gets a subtle teal tint to distinguish it */
-.tool-btn.preset-tool {
-  color: var(--teal);
+  border-radius: 12px;
+  font-size: 1.07rem;
+  font-weight: 700;
+  transition: background-color 0.15s;
 }
 
 /* ============================================================
@@ -922,36 +731,24 @@ body {
 /* ── Tablets (640px and up) ─────────────────────────────────── */
 @media (min-width: 640px) and (min-height: 700px) {
   html { font-size: 16px; }
-  .app { max-width: 760px; }
-
-  .app-header h1 { font-size: 1.7rem; }
   :root {
-    --h-chip: 44px; --h-tool: 46px; --h-piece: 54px;
-    --h-tray: 44px; --h-act: 54px; --deck-gap: 10px;
+    --max: 760px;
+    --h-mode: 46px; --h-size: 46px; --h-tool: 48px; --h-piece: 56px;
+    --h-tray: 52px; --h-act: 54px; --deck-gap: 11px; --shore: 34px;
   }
-  .mod-btn  { width: 44px; }
-  .colour-btn { width: 44px; }
-  .icon-btn { width: 44px; }
-  .theme-toggle { width: 44px; height: 44px; }
-
-  /* Centre the board in the stage instead of pinning it to the deck. The
-     board's width is capped by .app's max-width, so on a tall tablet it
-     can't grow into the leftover height — bottom-pinned, all of that slack
-     piles up as one dead band above the board. There's no thumb-reach
-     argument at this size, so split the slack evenly instead. */
-  .board-area { place-items: center; }
+  .app-header { --logo: 48px; padding-top: calc(var(--sat) + 12px); }
+  .mode-tabs  { justify-content: flex-start; }
+  .icon-btn, .colours .seg, .tray-tools .seg { width: 46px; }
 }
 
 /* ── Large tablets / desktops (1024px and up) ───────────────── */
 @media (min-width: 1024px) and (min-height: 700px) {
   html { font-size: 17px; }
-  .app { max-width: 880px; }
-
-  .app-header h1 { font-size: 1.9rem; }
   :root {
-    --h-chip: 44px; --h-tool: 48px; --h-piece: 60px;
-    --h-tray: 46px; --h-act: 58px;
+    --max: 880px;
+    --h-tool: 50px; --h-piece: 60px; --h-tray: 54px; --h-act: 56px;
   }
+  .app-header { --logo: 54px; }
 }
 
 /* ============================================================
@@ -965,79 +762,108 @@ body {
    board can't spare, and the height it frees up goes unused. Below 540px
    there isn't room for both. */
 @media (min-width: 540px) and (orientation: landscape) {
+  :root { --max: 1400px; --shore: 0px; }
+  /* Land to the right now, not below */
+  body  { background: linear-gradient(90deg, var(--sea) 60%, var(--ground) 60%); }
+
   .app {
-    max-width: 1400px;
     display: grid;
     /* The deck takes a share of the width rather than a fixed slab, so a
        narrow landscape phone doesn't hand it a third of the screen. */
-    grid-template-columns: minmax(0, 1fr) clamp(320px, 30%, 400px);
-    /* 1fr never goes below the deck's own height, so a very short window
-       scrolls instead of the deck spilling over the mode strip. */
-    grid-template-rows: auto auto 1fr;
-    grid-template-areas:
-      "header header"
-      "strip  strip"
-      "stage  deck";
-    column-gap: 16px;
+    grid-template-columns: minmax(0, 1fr) clamp(300px, 30%, 400px);
+    /* Sea.jsx draws the shoreline in this gap */
+    column-gap: 40px;
   }
-  .app-header   { grid-area: header; }
-  .setup-strip  { grid-area: strip;  }
-  .stage        { grid-area: stage; padding: 12px 0 12px var(--edge); }
-  /* Centred, so a tall column doesn't leave the deck stranded at the top
-     opposite a vertically-centred board. */
-  .deck         { grid-area: deck; padding: 12px var(--edge) 12px 0; justify-content: center; }
-  /* The board no longer has to share width with anything, so let it use the
-     column's full height — and centre it again, since here it sits opposite
-     a centred deck rather than above one. */
-  .stage .board-area { height: 100%; place-items: center; }
-  /* The deck is a narrow column here, so the tray chips need the width more */
-  .mod-btn { width: 36px; }
+  .at-sea, .ashore {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+  .ashore {
+    justify-content: center;
+    gap: 8px;
+    padding: calc(var(--sat) + 8px) var(--edge) 0 0;
+  }
+  .status-line, .deck { padding-inline: 0; }
+  .status-line { color: var(--sub); }
+  .status-line:not(.failure, .warning) .status-text,
+  .status-time { background: none; box-shadow: none; }
+  .stage { padding: 10px 0 12px var(--edge); }
 }
 
-/* Tablets and desktops use larger text, so the deck column needs more room */
+/* Tablets and desktops: larger text, so the deck column needs more room, and
+   the result has space to be a proper heading. */
 @media (min-width: 640px) and (min-height: 700px) and (orientation: landscape) {
-  .app { grid-template-columns: minmax(0, 1fr) 400px; }
-}
+  .app {
+    grid-template-columns: minmax(0, 1fr) 400px;
+    column-gap: 52px;
+  }
+  .app-header { padding-top: calc(var(--sat) + 20px); }
+  .mode-tabs  { margin-top: 6px; }
+  .stage      { padding-block: 24px 26px; }
+  .ashore     { gap: 20px; }
 
-/* Landscape phones: the header/strip eat scarce height — trim them hard. */
-@media (orientation: landscape) and (max-height: 500px) {
-  .app-header  { --header-pad-top: 3px; padding-bottom: 3px; }
-  .app-header h1 { font-size: 1.15rem; }
-  .theme-toggle { width: 32px; height: 32px; }
-  .mode-tab    { min-height: 28px; padding-block: 2px; }
-  .setup-strip { padding: 5px var(--edge) 4px; }
-  .status-line { margin-top: 3px; }
-  .stage       { padding-block: 8px; }
-  :root {
-    --h-chip: 32px; --h-tool: 34px; --h-piece: 38px; --h-tray: 32px; --h-act: 38px;
-    --deck-gap: 6px;
+  /* The deck is narrower than it is on a portrait tablet */
+  .tray-tools .seg { width: 36px; }
+
+  .status-line {
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: flex-end;
+    gap: 4px;
+    /* As tall as a result, so the deck stays put when one arrives */
+    min-height: 4.7rem;
+  }
+  .success .status-text {
+    font-family: var(--font-title);
+    font-size: 2.1rem;
+    font-weight: 400;
+    line-height: 1.2;
+  }
+  .failure .status-text,
+  .warning .status-text {
+    margin-left: 0;
+    padding: 0.3em 0.7em;
+    border-radius: 9px;
+  }
+
+  /* On the land, in the corner. .app is what it's positioned against. */
+  .theme-toggle {
+    position: absolute;
+    top: calc(var(--sat) + 18px);
+    right: calc(max(var(--sar), var(--gutter)) + var(--edge));
   }
 }
 
-/* ── Short portrait screens: trim chrome so the board keeps room ─── */
+/* ── Low windows: trim the chrome so the board keeps its room ── */
+/* Landscape phones, and portrait ones with the browser's bars showing */
+@media (max-height: 500px) and (orientation: landscape),
+       (max-height: 720px) and (orientation: portrait) {
+  :root {
+    --h-mode: 32px; --h-size: 36px; --h-tool: 38px; --h-piece: 40px;
+    --h-tray: 38px; --h-act: 40px; --deck-gap: 6px;
+  }
+  .app { padding-bottom: calc(var(--sab) + 6px); }
+  .app-header { --logo: 30px; padding-top: calc(var(--sat) + 4px); padding-bottom: 0; }
+  .theme-toggle { height: 34px; }
+  .stage { padding-block: 8px 11px; }
+  .shelves { gap: 3px; }
+  .btn-solve { --side: 4px; }
+}
 @media (max-height: 720px) and (orientation: portrait) {
-  .app-header  { --header-pad-top: 4px; padding-bottom: 4px; }
-  .theme-toggle { width: 34px; height: 34px; }
-  .mode-tab    { min-height: 28px; padding-block: 2px; }
-  .setup-strip { padding: 5px var(--edge) 4px; }
-  .status-line { margin-top: 3px; }
-  .stage       { padding-block: 8px; }
-  :root {
-    --h-chip: 32px; --h-tool: 34px; --h-piece: 40px; --h-tray: 32px; --h-act: 42px;
-    --deck-gap: 6px;
-  }
+  :root { --shore: 20px; }
 }
 
-/* ── Narrow decks: give the tool labels the undo buttons' spare width ── */
+/* ── Narrow decks ── */
 @media (max-width: 359px),
        (orientation: landscape) and (max-height: 500px) {
-  .tool-bar      { gap: 4px; }
-  .tool-btn      { font-size: 0.86rem; }
-  .history-tools { gap: 3px; padding-left: 4px; }
-  .icon-btn { width: 30px; }
-  .mod-btn  { width: 28px; }
-  .tray-piece-btn { gap: 1px; }
-  .tray-piece-btn .tray-sym { font-size: 1rem; }
+  .size-row { gap: 8px; }
+  .size-picker { gap: 5px; }
+  .icon-btn { width: 32px; }
+  .tray { gap: 6px; }
+  .tray-tools .seg { width: 30px; }
+  .colours .seg { width: 32px; }
+  .btn-reset { padding: 0 14px; }
 }
 
 /* ============================================================
@@ -1046,58 +872,23 @@ body {
 
 /* Hover feedback on devices that actually hover (mouse/trackpad) —
    guarded so touch devices don't get sticky hover states. Every :hover rule
-   belongs in here: iOS keeps :hover on the last button tapped, which left
-   Reset glowing red and Solve glowing teal after a tap. */
+   belongs in here: iOS keeps :hover on the last button tapped. */
 @media (hover: hover) and (pointer: fine) {
-  .theme-toggle:hover {
-    border-color: var(--teal-border);
-    background: var(--teal-dim);
-  }
-  .mode-tab:not(.active):hover,
-  .chip:not(.active):hover,
-  .tool-btn:not(.active):hover,
-  .mod-btn:not(.active):not(.tray-clear-btn):hover,
-  .colour-btn:not(.active):hover {
-    color: var(--text);
-    border-color: var(--border-2);
-    background: var(--panel-2);
-  }
-  .icon-btn:not(:disabled):hover {
-    color: var(--text);
-    border-color: var(--border-2);
-    background: var(--panel-2);
-  }
-  .piece-btn:not(.active):hover {
-    border-color: var(--border-2);
-    background: var(--panel-2);
-  }
-  .tray-piece-btn:not(.has-pieces):hover {
-    border-color: var(--border);
-    background: var(--panel-2);
-  }
-  .tray-clear-btn:hover:not(:disabled),
+  .theme-toggle:hover,
+  .mode-tab:not(.active):hover span,
+  .seg:not(.active, :disabled):hover,
+  .icon-btn:not(:disabled):hover,
   .btn-reset:hover {
-    color: var(--red);
-    border-color: var(--red-border);
-    background: var(--red-dim);
+    background: color-mix(in srgb, var(--text) 12%, transparent);
   }
-  .btn-solve:not(.solving):hover {
-    box-shadow: 0 0 20px var(--teal-glow);
-    filter: brightness(1.08);
-  }
+  .tray-piece:hover .piece { transform: translateY(-2px); }
+  .btn-solve:hover { filter: brightness(1.07); }
 }
 
 /* Visible focus ring for keyboard users only */
 button:focus-visible {
-  outline: 2px solid var(--teal);
-  outline-offset: 2px;
-}
-/* Drawn inside the square: the grid clips anything outside it */
-.board-cell:focus { outline: none; }
-.board-cell:focus-visible {
   outline: 3px solid var(--text);
-  outline-offset: -4px;
-  z-index: 3;
+  outline-offset: 2px;
 }
 
 /* Honour the OS reduced-motion preference */

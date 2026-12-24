@@ -1,5 +1,6 @@
-import { useRef, useCallback, useState } from "react";
-import { PIECE_SYMBOLS, PIECE_NAMES } from "../solver/engine.js";
+import { useRef, useCallback, useMemo, useState } from "react";
+import { PIECE_NAMES } from "../solver/engine.js";
+import BoardArt from "../art/BoardArt.jsx";
 
 const ARROWS = {
   ArrowUp: [-1, 0], ArrowDown: [1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1],
@@ -12,7 +13,7 @@ const pieceName = ({ kind, colour }) =>
   `${colour === "B" ? "black" : "white"} ${PIECE_NAMES[kind].toLowerCase()}`;
 
 export default function Board({
-  boardRows, boardCols, cells, solutionMap,
+  boardRows, boardCols, cells, blocked, solutionMap,
   activeTool, onCellAction,
 }) {
   const gridRef   = useRef(null);
@@ -114,81 +115,31 @@ export default function Board({
   const describe = (r, c) => {
     const cell = cells[`${r},${c}`];
     const sol  = solutionMap[`${r},${c}`];
+    const piece =
+      sol                    ? pieceName(sol) :
+      cell?.type === "fixed" ? `${pieceName(cell)}, placed by you` : null;
     const what =
-      sol                      ? pieceName(sol) :
-      cell?.type === "fixed"   ? pieceName(cell) :
+      piece                    ? piece + (cell?.type === "preset" || cell?.hadPreset ? ", on a preset" : "") :
       cell?.type === "blocked" ? "blocked" :
       cell?.type === "preset"  ? "preset" : "empty";
     return `${String.fromCharCode(65 + c)}${boardRows - r}, ${what}`;
   };
 
-  const isBlocked = (r, c) =>
-    r >= 0 && r < boardRows && c >= 0 && c < boardCols &&
-    cells[`${r},${c}`]?.type === "blocked";
-
-  const renderCell = (r, c) => {
-    const cellKey  = `${r},${c}`;
-    const cellData = cells[cellKey];
-    const solPiece = solutionMap[cellKey];
-    const isLight  = (r + c) % 2 === 0;
-    let cls = `board-cell ${isLight ? "light" : "dark"}`;
-    let content = null;
-
-    if (cellData?.type === "blocked") {
-      cls += " blocked";
-      // Fill the grid gap toward neighbouring blocked cells so a connected
-      // blocked region reads as one solid mass instead of separate squares.
-      const fills = [];
-      if (isBlocked(r - 1, c)) fills.push(<div key="t" className="blk-fill blk-t" />);
-      if (isBlocked(r + 1, c)) fills.push(<div key="b" className="blk-fill blk-b" />);
-      if (isBlocked(r, c - 1)) fills.push(<div key="l" className="blk-fill blk-l" />);
-      if (isBlocked(r, c + 1)) fills.push(<div key="r" className="blk-fill blk-r" />);
-      content = fills.length ? <>{fills}</> : null;
-
-    } else {
-      // Teal boundary lines outlining each island of accessible squares:
-      // drawn on sides adjacent to a blocked cell.
-      const edges = [];
-      if (isBlocked(r - 1, c)) edges.push(<div key="t" className="bnd bnd-t" />);
-      if (isBlocked(r + 1, c)) edges.push(<div key="b" className="bnd bnd-b" />);
-      if (isBlocked(r, c - 1)) edges.push(<div key="l" className="bnd bnd-l" />);
-      if (isBlocked(r, c + 1)) edges.push(<div key="r" className="bnd bnd-r" />);
-
-      let glyph = null;
-      if (solPiece) {
-        cls += ` solution-piece${solPiece.colour === "B" ? " black" : ""}`;
-        glyph = <span className="piece-glyph" aria-hidden="true">{PIECE_SYMBOLS[solPiece.colour + solPiece.kind]}</span>;
-      } else if (cellData?.type === "preset") {
-        cls += " preset";
-      } else if (cellData?.type === "fixed") {
-        cls += ` fixed-piece${cellData.colour === "B" ? " black" : ""}`;
-        glyph = <span className="piece-glyph" aria-hidden="true">{PIECE_SYMBOLS[cellData.colour + cellData.kind]}</span>;
-      }
-      content = <>{edges}{glyph}</>;
+  const { pieces, presets } = useMemo(() => {
+    const pieces = [], presets = [];
+    for (const [key, cell] of Object.entries(cells)) {
+      const [r, c] = key.split(",").map(Number);
+      // A piece you put on a preset stands on its stone; water covers it.
+      if (cell.type === "preset" || (cell.type === "fixed" && cell.hadPreset)) presets.push([r, c]);
+      if (cell.type === "fixed")
+        pieces.push({ r, c, kind: cell.kind, colour: cell.colour, mine: true, order: 0 });
     }
-
-    // --d staggers the solution reveal piece by piece (capped so large
-    // boards never feel sluggish)
-    const style = solPiece
-      ? { "--d": `${Math.min(solPiece.order * 45, 540)}ms` }
-      : undefined;
-
-    return (
-      <div
-        key={cellKey}
-        className={cls}
-        data-row={r}
-        data-col={c}
-        role="gridcell"
-        aria-label={describe(r, c)}
-        tabIndex={r === cursorRow && c === cursorCol ? 0 : -1}
-        onFocus={() => setCursor([r, c])}
-        style={style}
-      >
-        {content}
-      </div>
-    );
-  };
+    for (const [key, piece] of Object.entries(solutionMap)) {
+      const [r, c] = key.split(",").map(Number);
+      pieces.push({ r, c, ...piece });
+    }
+    return { pieces, presets };
+  }, [cells, solutionMap]);
 
   return (
     <div
@@ -206,9 +157,24 @@ export default function Board({
       onPointerCancel={handlePointerUp}
       onKeyDown={handleKeyDown}
     >
+      <BoardArt
+        rows={boardRows} cols={boardCols}
+        blocked={blocked} pieces={pieces} presets={presets}
+      />
       {Array.from({ length: boardRows }, (_, r) => (
         <div key={r} role="row" className="board-row">
-          {Array.from({ length: boardCols }, (_, c) => renderCell(r, c))}
+          {Array.from({ length: boardCols }, (_, c) => (
+            <div
+              key={c}
+              className="board-cell"
+              data-row={r}
+              data-col={c}
+              role="gridcell"
+              aria-label={describe(r, c)}
+              tabIndex={r === cursorRow && c === cursorCol ? 0 : -1}
+              onFocus={() => setCursor([r, c])}
+            />
+          ))}
         </div>
       ))}
     </div>

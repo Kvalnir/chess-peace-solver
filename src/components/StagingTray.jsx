@@ -1,71 +1,64 @@
-import { PIECE_SYMBOLS, PIECE_NAMES, ALL_KINDS } from "../solver/engine.js";
+import { PIECE_NAMES, ALL_KINDS } from "../solver/engine.js";
+import { Piece } from "../art/Pieces.jsx";
+import Icon from "../art/Icon.jsx";
+
+const TRAY_MODES = [
+  { value: "add", label: "Tap pieces to add them to the tray" },
+  { value: "sub", label: "Tap pieces to remove them from the tray" },
+];
 
 /**
  * StagingTray
- * One compact row of piece chips (two rows in Two-Colour mode) with the
- * add/remove/clear cluster pinned to the right, so the chips of both rows
- * stay aligned. Counts live on the chips themselves — no header, no caption.
+ * The pieces waiting for the solver, standing on a shelf: one shelf, or one
+ * for each side in Two-Colour mode. A kind with none waiting is a ghost. The
+ * add, remove and empty buttons are at the end, shared by both shelves.
  */
 export default function StagingTray({
-  stagedCounts, trayMode, onTrayModeChange, onPieceClick, onClear, showBlackRow,
+  stagedCounts, trayMode, onTrayModeChange, onPieceClick, onClear, colours,
 }) {
-  const rows = showBlackRow
-    ? [{ colour: "W", label: "W" }, { colour: "B", label: "B" }]
-    : [{ colour: "W", label: "" }];
-
   const hasStaged = Object.values(stagedCounts).some((c) => c > 0);
 
   return (
-    <div className="tray-card" role="group" aria-label="Staging tray">
-      <div className="tray-rows">
-        {rows.map(({ colour, label }) => {
-          const isBlack = colour === "B";
-          return (
-            <div key={colour} className="tray-row">
-              {showBlackRow && (
-                <span className={`tray-colour-label${isBlack ? " black" : ""}`}>{label}</span>
-              )}
-              {ALL_KINDS.map((kind) => {
-                const sym = PIECE_SYMBOLS[colour + kind];
-                const cnt = stagedCounts[colour + kind] || 0;
-                return (
-                  <button
-                    key={kind}
-                    className={`tray-piece-btn${cnt > 0 ? (isBlack ? " has-pieces black" : " has-pieces") : ""}`}
-                    onClick={() => onPieceClick(kind, colour)}
-                    aria-label={`${isBlack ? "Black" : "White"} ${PIECE_NAMES[kind]}: ${cnt} in the tray`}
-                  >
-                    <span className="tray-sym" aria-hidden="true">{sym}</span>
-                    <span className="tray-cnt" aria-hidden="true">{cnt}</span>
-                  </button>
-                );
-              })}
-            </div>
-          );
-        })}
+    <div className="tray" role="group" aria-label="Staging tray">
+      <div className="shelves">
+        {colours.map((colour) => (
+          <div key={colour} className="shelf">
+            {ALL_KINDS.map((kind) => {
+              const count = stagedCounts[colour + kind] || 0;
+              return (
+                <button
+                  key={kind}
+                  className={`tray-piece${count ? "" : " none"}`}
+                  onClick={() => onPieceClick(kind, colour)}
+                  aria-label={`${colour === "B" ? "Black" : "White"} ${PIECE_NAMES[kind]}: ${count} in the tray`}
+                >
+                  <Piece kind={kind} colour={colour} />
+                  <span className="count" aria-hidden="true">{count}</span>
+                </button>
+              );
+            })}
+          </div>
+        ))}
       </div>
 
-      <div className="tray-tools">
-        {[
-          { value: "add", icon: "+", label: "Tap pieces to add them to the tray" },
-          { value: "sub", icon: "−", label: "Tap pieces to remove them from the tray" },
-        ].map(({ value, icon, label }) => (
+      <div className="track tray-tools">
+        {TRAY_MODES.map(({ value, label }) => (
           <button
             key={value}
-            className={`mod-btn${trayMode === value ? " active" : ""}`}
+            className={`seg${trayMode === value ? " active" : ""}`}
             onClick={() => onTrayModeChange(value)}
             title={label}
             aria-label={label}
             aria-pressed={trayMode === value}
-          >{icon}</button>
+          ><Icon name={value} /></button>
         ))}
         <button
-          className="mod-btn tray-clear-btn"
+          className="seg"
           onClick={onClear}
           disabled={!hasStaged}
           title="Empty the tray"
           aria-label="Empty the staging tray"
-        >🗑</button>
+        ><Icon name="clear" /></button>
       </div>
     </div>
   );
